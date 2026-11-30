@@ -1,0 +1,408 @@
+﻿const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { body } = require("express-validator");
+const User = require("../models/User");
+const StudentProfile = require("../models/StudentProfile");
+const CompanyProfile = require("../models/CompanyProfile");
+const School = require("../models/School");
+const Province = require("../models/Province");
+const District = require("../models/District");
+const Trade = require("../models/Trade");
+const StudentVerification = require("../models/StudentVerification");
+const CompanyVerification = require("../models/CompanyVerification");
+const PaymentSetting = require("../models/PaymentSetting");
+const FileAsset = require("../models/FileAsset");
+const Notification = require("../models/AllModels").Notification;
+const { SubscriptionPlan, CompanySubscription } = require("../models/AllModels");
+const { audit } = require("../services/audit");
+const { notifyAdmins } = require("../services/notify");
+const { NOTIFICATION_CATEGORY } = require("../config/constants");
+const { assertActiveSubscription } = require("../services/planAccess");
+const { HttpError, fileUrl } = require("../services/fileService");
+
+const EDUCATION_LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"];
+
+const registerValidation = [
+  body("fullName").trim().notEmpty().withMessage("Full name is required").isLength({ min: 2, max: 100 }).withMessage("Full name must be 2-100 chars"),
+  body("email").trim().notEmpty().withMessage("Email is required").isEmail().withMessage("Valid email is required").normalizeEmail(),
+  body("phone").trim().notEmpty().withMessage("Phone is required").isLength({ min: 7, max: 20 }).withMessage("Phone must be 7-20 chars"),
+  body("password").trim().notEmpty().withMessage("Password is required").isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 chars"),
+  body("schoolCode").trim().notEmpty().withMessage("School verification code is required"),
+  body("admissionNumber").trim().notEmpty().withMessage("Student registration / admission number is required"),
+  body("educationLevel").trim().notEmpty().withMessage("Education level is required"),
+  body("trade").trim().notEmpty().withMessage("Trade / combination is required"),
+  body("tradeId").optional({ nullable: true }),
+  body("provinceId").optional({ nullable: true }),
+  body("districtId").optional({ nullable: true }),
+  body("photoFileId").optional({ nullable: true }),
+  body("academicYear").trim().notEmpty().withMessage("Academic year is required"),
+];
+
+const companyRegisterValidation = [
+  body("companyName").trim().notEmpty().withMessage("Company name is required"),
+  body("email").trim().notEmpty().withMessage("Email is required").isEmail().withMessage("Valid email is required").normalizeEmail(),
+  body("phone").trim().notEmpty().withMessage("Phone is required").isLength({ min: 7, max: 20 }).withMessage("Phone must be 7-20 chars"),
+  body("password").trim().notEmpty().withMessage("Password is required").isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 chars"),
+  body("address").trim().notEmpty().withMessage("Physical address is required"),
+  body("description").trim().notEmpty().withMessage("Company description is required"),
+  body("businessRegistrationNumber").trim().notEmpty().withMessage("Business registration number is required"),
+  body("logoFileId").trim().notEmpty().withMessage("Company logo upload is required"),
+  body("registrationDocumentFileId").trim().notEmpty().withMessage("Business registration certificate upload is required"),
+];
+
+const loginValidation = [
+  body("email").trim().notEmpty().withMessage("Email is required").isEmail().withMessage("Valid email is required").normalizeEmail(),
+  body("password").trim().notEmpty().withMessage("Password is required"),
+];
+
+const tokenFor = (user) =>
+  jwt.sign(
+    { sub: user._id.toString(), email: user.email, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: `${parseInt(process.env.JWT_EXPIRATION_MS || 86400000, 10)}ms` }
+  );
+
+const userPayload = (user) => ({
+  id: user._id.toString(),
+  fullName: user.fullName,
+  email: user.email,
+  phone: user.phone,
+  role: user.role,
+});
+
+async function assertOwnedFile(fileId, userId, category) {
+  if (!fileId) throw new HttpError(400, "A document upload is required");
+  const asset = await FileAsset.findById(fileId);
+  if (!asset) throw new HttpError(400, "Uploaded document not found");
+  if (userId && String(asset.ownerId) !== String(userId)) throw new HttpError(403, "Uploaded document belongs to another account");
+
+  const accepted = {
+    document: ["document", "student_id", "company_registration", "introduction_letter"],
+    logo: ["logo"],
+    company_registration: ["company_registration", "document"],
+    photo: ["photo"],
+  };
+  const allowed = accepted[category] || [category];
+  if (category && !allowed.includes(asset.category)) {
+    throw new HttpError(400, `Document must be uploaded as ${category.replace(/_/g, " ")}`);
+  }
+  return asset;
+}
+
+const registerStudent = async (req, res, next) => {
+  try {
+    const {
+      fullName,
+      email,
+      phone,
+      password,
+      schoolId,
+      schoolName,
+      schoolCode,
+      admissionNumber,
+      educationLevel,
+      trade,
+      tradeId,
+      department,
+      section,
+      specialization,
+      academicYear,
+      provinceId,
+      districtId,
+      photoFileId,
+      studentIdDocumentFileId,
+    } = req.body;
+
+    const code = String(schoolCode || "").trim().toUpperCase();
+    const school = await School.findOne({ code, active: true });
+    if (!school) return res.status(400).json({ message: "Invalid or inactive school verification code" });
+
+    // Derive province/district from the school (the cascading form sets these, but
+    // the school record is the source of truth).
+    const derivedProvinceId = school.provinceId || provinceId;
+    const derivedDistrictId = school.districtId || districtId;
+    const derivedProvince = school.provinceName || null;
+    const derivedDistrict = school.district || null;
+
+    // Validate trade against the school's configured trades when the school has any
+// (TVET-configured). Legacy schools with no trade list accept any trade string.
+    const schoolTrades = (school.trades || []).map((t) => ({ id: t.tradeId ? t.tradeId.toString() : null, name: t.name }));
+    let matchedTrade;
+    if (schoolTrades.length > 0) {
+      matchedTrade = schoolTrades.find((t) => (tradeId && String(t.id) === String(tradeId)) || (trade && t.name === trade));
+      if (!matchedTrade) {
+        return res.status(400).json({ message: "Selected trade is not offered by this school" });
+      }
+    } else {
+      matchedTrade = { id: null, name: trade };
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(409).json({ message: "Email is already registered" });
+    }
+    if (await User.findOne({ phone: phone.trim() })) {
+      return res.status(409).json({ message: "Phone number is already registered" });
+    }
+
+    const idDocument = await assertOwnedFile(studentIdDocumentFileId, req.user ? req.user.id : null, "document");
+    let photoAsset = null;
+    if (photoFileId) {
+      try {
+        photoAsset = await assertOwnedFile(photoFileId, req.user ? req.user.id : null, "photo");
+      } catch (e) {
+        photoAsset = null; // photo is optional; ignore if missing
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await User.create({ fullName: fullName.trim(), email: normalizedEmail, phone: phone.trim(), passwordHash, role: "STUDENT" });
+
+    const profile = await StudentProfile.create({
+      userId: user._id,
+      institution: school.name,
+      schoolId: school._id,
+      schoolName: school.name,
+      schoolCode: code,
+      provinceId: derivedProvinceId,
+      province: derivedProvince,
+      districtId: derivedDistrictId,
+      district: derivedDistrict,
+      admissionNumber: String(admissionNumber).trim(),
+      educationLevel,
+      trade: matchedTrade.name,
+      tradeId: matchedTrade.id ? matchedTrade.id : undefined,
+      department,
+      section,
+      specialization,
+      academicYear,
+      studentIdDocumentFileId: idDocument._id,
+      verificationStatus: "PENDING",
+    });
+
+    await StudentVerification.create({
+      studentId: profile._id,
+      userId: user._id,
+      documentFileId: idDocument._id,
+      status: "PENDING",
+      submittedAt: new Date(),
+      snapshot: {
+        institution: school.name,
+        schoolId: school._id,
+        schoolName: school.name,
+        schoolCode: code,
+        province: derivedProvince,
+        district: derivedDistrict,
+        admissionNumber: profile.admissionNumber,
+        educationLevel,
+        trade: matchedTrade.name,
+        department,
+        section,
+        specialization,
+        academicYear,
+      },
+    });
+
+    await audit(req, {
+      action: "STUDENT_REGISTERED",
+      entityType: "User",
+      entityId: user._id,
+      after: { email: normalizedEmail, school: school.name, admissionNumber: profile.admissionNumber },
+    });
+
+    await notifyAdmins({
+      category: NOTIFICATION_CATEGORY.STUDENT_VERIFICATION,
+      title: "New student verification request",
+      message: `${user.fullName} (${school.name}) submitted verification documents.`,
+      entityType: "StudentVerification",
+      entityId: profile._id,
+    });
+
+    res.status(201).json({ token: tokenFor(user), user: userPayload(user), verificationStatus: "PENDING" });
+  } catch (err) {
+    if (err && err.code === 11000) return res.status(409).json({ message: "Admission number already registered" });
+    next(err);
+  }
+};
+
+const registerCompany = async (req, res, next) => {
+  try {
+    const {
+      companyName,
+      email,
+      phone,
+      password,
+      address,
+      district,
+      sector,
+      description,
+      website,
+      contactPerson,
+      contactPosition,
+      businessRegistrationNumber,
+      supportedTrades,
+      logoFileId,
+      registrationDocumentFileId,
+    } = req.body;
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(409).json({ message: "Email is already registered" });
+    }
+    if (await User.findOne({ phone: phone.trim() })) {
+      return res.status(409).json({ message: "Phone number is already registered" });
+    }
+
+    const logo = await assertOwnedFile(logoFileId, req.user ? req.user.id : null, "logo");
+    const certificate = await assertOwnedFile(registrationDocumentFileId, req.user ? req.user.id : null, "company_registration");
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await User.create({ fullName: companyName.trim(), email: normalizedEmail, phone: phone.trim(), passwordHash, role: "COMPANY_SUPERVISOR" });
+
+    const profile = await CompanyProfile.create({
+      userId: user._id,
+      companyName: companyName.trim(),
+      officialEmail: normalizedEmail,
+      phone: phone.trim(),
+      address,
+      district,
+      sector,
+      description,
+      website,
+      contactPerson,
+      contactPosition,
+      businessRegistrationNumber,
+      supportedTrades: Array.isArray(supportedTrades) ? supportedTrades : [],
+      logoFileId: logo._id,
+      logoUrl: require("../services/fileService").fileUrl(logo),
+      registrationDocumentFileId: certificate._id,
+      verificationStatus: "PENDING_VERIFICATION",
+    });
+
+    await CompanyVerification.create({
+      companyId: profile._id,
+      userId: user._id,
+      logoFileId: logo._id,
+      registrationDocumentFileId: certificate._id,
+      status: "PENDING",
+      submittedAt: new Date(),
+      snapshot: {
+        companyName: profile.companyName,
+        officialEmail: profile.officialEmail,
+        phone: profile.phone,
+        address: profile.address,
+        district: profile.district,
+        sector: profile.sector,
+        description: profile.description,
+        website: profile.website,
+        businessRegistrationNumber: profile.businessRegistrationNumber,
+        supportedTrades: profile.supportedTrades,
+        contactPerson: profile.contactPerson,
+        contactPosition: profile.contactPosition,
+      },
+    });
+
+    await audit(req, {
+      action: "COMPANY_REGISTERED",
+      entityType: "CompanyProfile",
+      entityId: profile._id,
+      after: { companyName: profile.companyName, email: normalizedEmail },
+    });
+
+    await notifyAdmins({
+      category: NOTIFICATION_CATEGORY.COMPANY_REGISTRATION,
+      title: "New company registration",
+      message: `${profile.companyName} registered and submitted verification documents.`,
+      entityType: "CompanyVerification",
+      entityId: profile._id,
+    });
+
+    res.status(201).json({ token: tokenFor(user), user: userPayload(user), companyId: profile._id.toString() });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user || !user.enabled) return res.status(401).json({ message: "Invalid email or password" });
+    const match = await bcrypt.compare(password, user.passwordHash);
+    if (!match) return res.status(401).json({ message: "Invalid email or password" });
+    res.json({ token: tokenFor(user), user: userPayload(user) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+const me = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    const payload = userPayload(user);
+
+    if (user.role === "STUDENT") {
+      const profile = await StudentProfile.findOne({ userId: user._id }).lean();
+      if (profile) {
+        payload.verificationStatus = profile.verificationStatus;
+        payload.schoolName = profile.schoolName;
+        payload.schoolCode = profile.schoolCode;
+        payload.trade = profile.trade;
+        payload.educationLevel = profile.educationLevel;
+        payload.province = profile.province;
+        payload.district = profile.district;
+        payload.admissionNumber = profile.admissionNumber;
+      }
+    }
+
+    if (user.role === "COMPANY_SUPERVISOR") {
+      const profile = await CompanyProfile.findOne({ userId: user._id }).lean();
+      if (profile) {
+        payload.companyId = profile._id.toString();
+        payload.companyName = profile.companyName;
+        payload.verificationStatus = profile.verificationStatus;
+        payload.logoUrl = profile.logoUrl || null;
+        const sub = await assertActiveSubscription(profile._id);
+        payload.hasActiveSubscription = sub.ok;
+        payload.subscriptionStatus = sub.subscription ? sub.subscription.status : null;
+      }
+    }
+
+    const unread = await require("../models/AllModels").Notification.countDocuments({ userId: user._id, read: false });
+    payload.unreadNotifications = unread;
+    res.json(payload);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const paymentConfig = async (req, res, next) => {
+  try {
+    const setting = await PaymentSetting.getSingleton();
+    const plans = await SubscriptionPlan.find({ active: true }).sort({ monthlyPrice: 1 }).lean();
+    res.json({
+      payeeName: setting.momoPayeeName,
+      payeeNumber: setting.momoPayeeNumber,
+      ussd: setting.momoUssd,
+      currency: setting.currency,
+      instructions: setting.instructions,
+      plans,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = {
+  registerValidation,
+  companyRegisterValidation,
+  loginValidation,
+  registerStudent,
+  registerCompany,
+  login,
+  me,
+  paymentConfig,
+  assertOwnedFile,
+};

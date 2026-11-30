@@ -1,0 +1,102 @@
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const path = require("path");
+
+const authRoutes = require("./routes/auth");
+const { me, paymentConfig } = require("./controllers/authController");
+const internshipRoutes = require("./routes/internships");
+const applicationRoutes = require("./routes/applications");
+const healthRoutes = require("./routes/health");
+const companyRoutes = require("./routes/companies");
+const tradeRoutes = require("./routes/trades");
+const adminRoutes = require("./routes/admin");
+const profileRoutes = require("./routes/profiles");
+const messagingRoutes = require("./routes/messaging");
+const verificationRoutes = require("./routes/verifications");
+const schoolRoutes = require("./routes/schools");
+const geoRoutes = require("./routes/geo");
+const uploadRoutes = require("./routes/uploads");
+const registerUploadRoutes = require("./routes/registerUploads");
+const fileRoutes = require("./routes/files");
+const notificationRoutes = require("./routes/notifications");
+const { notFound, errorHandler } = require("./middleware/error");
+const { authenticate } = require("./middleware/auth");
+const fileService = require("./services/fileService");
+
+function createApp() {
+  const app = express();
+
+  app.set("trust proxy", 1);
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          "default-src": ["'self'"],
+          "img-src": ["'self'", "data:", "blob:"],
+          "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+          "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
+          "script-src": ["'self'"],
+          "connect-src": ["'self'"],
+          "frame-src": ["'self'", "blob:"],
+          "object-src": ["'self'", "blob:"],
+        },
+      },
+    })
+  );
+
+  app.use(express.json({ limit: "2mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+
+  app.use(
+    cors({
+      origin: [
+        process.env.CLIENT_ORIGIN || "http://localhost:5051",
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://localhost:3000",
+        "http://localhost:5050",
+        "http://localhost:5051",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5050",
+        "http://127.0.0.1:5051",
+      ],
+      methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+      allowedHeaders: ["Authorization", "Content-Type"],
+      credentials: true,
+    })
+  );
+
+  app.use("/files-public", express.static(fileService.PUBLIC_ROOT, { fallthrough: true }));
+
+  app.use("/api/health", healthRoutes);
+  app.use("/api/config/payment", paymentConfig);
+  app.use("/api/auth", authRoutes);
+  app.use("/api/register-uploads", registerUploadRoutes);
+  app.get("/api/users/me", authenticate, me);
+  app.use("/api/uploads", uploadRoutes);
+  app.use("/api/files", fileRoutes);
+  app.use("/api/internships", internshipRoutes);
+  app.use("/api/applications", applicationRoutes);
+  app.use("/api/companies", companyRoutes);
+  app.use("/api/trades", tradeRoutes);
+  app.use("/api/schools", schoolRoutes);
+app.use("/api/geo", geoRoutes);
+  app.use("/api/verifications", verificationRoutes);
+  app.use("/api/notifications", notificationRoutes);
+  app.use("/api/admin", adminRoutes);
+  app.use("/api/profiles", profileRoutes);
+  app.use("/api", messagingRoutes);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}
+
+module.exports = { createApp };

@@ -1,0 +1,15 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: internconnect-rwanda-api
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017/internconnect_rwanda}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+app:
+  jwt:
+    secret: ${JWT_SECRET:LOCAL_DEVELOPMENT_SECRET_CHANGE_THIS_TO_A_LONG_RANDOM_SECRET_123456789}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+target/
+.env
+*.log
+.idea/
+.vscode/
+.DS_Store
+backend/storage/
+backend/server.out
+backend/find_admin.js
+backend/reset_admin.js
+backend/inspect_tmp.js
+backend/test_reg_tmp.js
+test_reg.json
+.kilo/
