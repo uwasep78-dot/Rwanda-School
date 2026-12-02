@@ -38,6 +38,7 @@ function serialiseVerification(v) {
     studentId: v.studentId ? v.studentId.toString() : null,
     userId: v.userId ? v.userId.toString() : null,
     status: v.status,
+    aiAssessment: v.aiAssessment || null,
     submittedAt: v.submittedAt,
     reviewedAt: v.reviewedAt,
     decisionNotes: v.decisionNotes,
