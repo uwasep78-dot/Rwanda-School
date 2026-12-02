@@ -129,6 +129,7 @@ const studentResubmit = async (req, res, next) => {
     verification.documentFileId = idDocument._id;
     verification.snapshot = snapshotFrom(profile);
     verification.status = VERIFICATION_STATUS.PENDING;
+    verification.aiAssessment = undefined;
     verification.submittedAt = new Date();
     verification.reviewedAt = undefined;
     verification.decisionNotes = undefined;
