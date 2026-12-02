@@ -65,8 +65,8 @@ backups, monitoring and secure document storage.
 - `GET /api/users/me` — authenticated profile
 - `GET /api/internships` — list published internships
 - `GET /api/internships/{id}` — internship detail
-- `POST /api/internships` — COMPANY_SUPERVISOR only (requires approved company and active subscription in full business workflow; this MVP endpoint currently requires role authentication only)
-- `POST /api/internships/{id}/applications` — STUDENT only
+- `POST /api/internships` — COMPANY_SUPERVISOR only; requires an approved company and an active subscription with remaining position quota
+- `POST /api/internships/{id}/applications` — STUDENT only; requires approved student verification and an uploaded school introduction letter
 - `GET /api/applications/mine` — STUDENT only
 
 ## Roles
