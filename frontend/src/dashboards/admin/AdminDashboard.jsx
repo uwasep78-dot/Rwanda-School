@@ -448,7 +448,12 @@ export default function AdminDashboard() {
                     {s.student?.educationLevel || '—'}
                     {s.student?.province || s.student?.district ? ` · ${[s.student?.province, s.student?.district].filter(Boolean).join(', ')}` : ''}
                   </p>
-                  <p className="muted-note">{s.user?.email}</p>
+                  <p className="muted-note">{s.user?.email} · {s.user?.phone || 'No phone supplied'}</p>
+                  <p className="muted-note">
+                    School code: {s.student?.schoolCode || '—'} · Academic year: {s.student?.academicYear || '—'} ·
+                    Department: {s.student?.department || '—'} · Section: {s.student?.section || '—'} ·
+                    Specialization: {s.student?.specialization || '—'}
+                  </p>
                 </div>
                 <StatusPill status={s.status} />
               </div>
@@ -523,6 +528,13 @@ export default function AdminDashboard() {
                       {c.snapshot?.officialEmail || c.officialEmail} · {c.snapshot?.district || '—'} · {c.snapshot?.sector || '—'}
                     </p>
                     <p className="muted-note">Reg no: {c.snapshot?.businessRegistrationNumber || '—'}</p>
+                    <p className="muted-note">
+                      Phone: {c.snapshot?.phone || '—'} · Address: {c.snapshot?.address || '—'} ·
+                      Contact: {c.snapshot?.contactPerson || '—'} ({c.snapshot?.contactPosition || '—'})
+                    </p>
+                    <p className="muted-note">
+                      Website: {c.snapshot?.website || '—'} · Supported trades: {(c.snapshot?.supportedTrades || []).join(', ') || '—'}
+                    </p>
                   </div>
                 </div>
                 <StatusPill status={c.status} />
