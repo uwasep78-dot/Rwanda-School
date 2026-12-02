@@ -144,6 +144,7 @@ const companyResubmit = async (req, res, next) => {
     verification.registrationDocumentFileId = certificate._id;
     verification.snapshot = snapshotFrom(profile);
     verification.status = COMPANY_VERIFICATION_STATUS.PENDING;
+    verification.aiAssessment = undefined;
     verification.submittedAt = new Date();
     verification.reviewedAt = undefined;
     verification.decisionNotes = undefined;
