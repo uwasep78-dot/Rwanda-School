@@ -156,16 +156,25 @@ async function ensurePaymentSetting() {
 
 async function ensurePlans() {
   const plans = [
-    { name: "Basic", monthlyPrice: 50000, currency: "RWF", maxVacancies: 3, durationDays: 30, description: "Post up to 3 vacancies for 30 days", active: true },
-    { name: "Standard", monthlyPrice: 100000, currency: "RWF", maxVacancies: 10, durationDays: 30, description: "Post up to 10 vacancies for 30 days", active: true },
-    { name: "Premium", monthlyPrice: 200000, currency: "RWF", maxVacancies: 50, durationDays: 30, description: "Post up to 50 vacancies for 30 days", active: true },
+    { name: "Starter", monthlyPrice: 10000, currency: "RWF", maxVacancies: 10, durationDays: 30, description: "Post up to 10 positions for 30 days", active: true },
+    { name: "Standard", monthlyPrice: 15000, currency: "RWF", maxVacancies: 20, durationDays: 30, description: "Post up to 20 positions for 30 days", active: true },
+    { name: "Premium", monthlyPrice: 20000, currency: "RWF", maxVacancies: 30, durationDays: 30, description: "Post up to 30 positions for 30 days", active: true },
   ];
-  let created = 0;
+  const names = plans.map((plan) => plan.name);
+  const deactivated = await SubscriptionPlan.updateMany(
+    { name: { $nin: names }, active: true },
+    { $set: { active: false } }
+  );
+  let updated = 0;
   for (const plan of plans) {
-    const res = await SubscriptionPlan.updateOne({ name: plan.name }, { $setOnInsert: plan }, { upsert: true });
-    if (res.upsertedCount) created += 1;
+    await SubscriptionPlan.updateOne(
+      { name: plan.name },
+      { $set: plan },
+      { upsert: true }
+    );
+    updated += 1;
   }
-  return { created };
+  return { updated, deactivated: deactivated.modifiedCount || 0 };
 }
 
 async function run() {
