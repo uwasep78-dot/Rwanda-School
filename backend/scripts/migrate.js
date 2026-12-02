@@ -162,7 +162,7 @@ async function ensurePlans() {
   ];
   const names = plans.map((plan) => plan.name);
   const deactivated = await SubscriptionPlan.updateMany(
-    { name: { $nin: names }, active: true },
+    { name: "Basic", active: true },
     { $set: { active: false } }
   );
   let updated = 0;
