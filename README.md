@@ -2,10 +2,9 @@
 
 A React + Node.js/Express + MongoDB full-stack internship platform.
 
-> This release is a runnable MVP foundation. It implements student registration/login,
-> JWT security, student profile retrieval, internship listing/creation, and student
-> applications. Advanced workflows listed in `docs/ROADMAP.md` are deliberately
-> separated for subsequent implementation; they are not represented as completed.
+> The application includes student and company registration, evidence-based verification
+> queues, administrator review, internship publishing controls, subscriptions, payments,
+> and student applications.
 
 ## Technology
 - Frontend: React 18, JavaScript, Vite, React Router, Axios, Lucide React
@@ -14,9 +13,8 @@ A React + Node.js/Express + MongoDB full-stack internship platform.
 - Local orchestration: Docker Compose
 
 ## Requirements
-- Java 17+
-- Maven 3.9+
-- Node.js 20+
+- Node.js 18+
+- npm 9+
 - Docker Desktop (recommended) or MongoDB 7+
 
 ## 1. Start MongoDB
@@ -29,8 +27,11 @@ Or run MongoDB locally at `mongodb://localhost:27017`.
 ## 2. Start the backend
 ```bash
 cd backend
-mvn spring-boot:run
+npm install
+npm run dev
 ```
+Before starting, copy `.env.example` to `.env` and set `MONGODB_URI` and a strong `JWT_SECRET`. Run `npm run db:migrate` once to initialize indexes, schools and company plans.
+
 API: http://localhost:8080/api
 Health check: http://localhost:8080/api/health
 
