@@ -170,10 +170,12 @@ export const adminAPI = {
   studentVerificationDetail: (id) => api.get(`/admin/student-verifications/${id}`),
   decideStudentVerification: (id, decision, body) =>
     api.patch(`/admin/student-verifications/${id}`, { decision, ...body }),
+  aiReviewStudentVerification: (id) => api.post(`/admin/student-verifications/${id}/ai-assessment`),
   companyVerifications: (params) => api.get('/admin/company-verifications', { params }),
   companyVerificationDetail: (id) => api.get(`/admin/company-verifications/${id}`),
   decideCompanyVerification: (id, decision, body) =>
     api.patch(`/admin/company-verifications/${id}`, { decision, ...body }),
+  aiReviewCompanyVerification: (id) => api.post(`/admin/company-verifications/${id}/ai-assessment`),
   schools: (params) => api.get('/admin/schools', { params }),
   createSchool: (data) => api.post('/admin/schools', data),
   updateSchool: (id, data) => api.put(`/admin/schools/${id}`, data),
