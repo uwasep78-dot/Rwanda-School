@@ -21,6 +21,7 @@ const companyVerificationController = require("../controllers/companyVerificatio
 const paymentAdminController = require("../controllers/paymentAdminController");
 const schoolController = require("../controllers/schoolController");
 const internshipController = require("../controllers/internshipController");
+const aiVerificationController = require("../controllers/aiVerificationController");
 
 const adminOnly = [authenticate, authorize("PLATFORM_ADMIN", "ADMIN")];
 
@@ -216,11 +217,13 @@ router.patch("/verifications/:id", ...adminOnly, async (req, res, next) => {
 router.get("/student-verifications", ...adminOnly, studentVerificationController.adminList);
 router.get("/student-verifications/:id", ...adminOnly, studentVerificationController.adminDetail);
 router.patch("/student-verifications/:id", ...adminOnly, studentVerificationController.adminDecide);
+router.post("/student-verifications/:id/ai-assessment", ...adminOnly, aiVerificationController.runStudentAiReview);
 
 // ---- Company verification ----
 router.get("/company-verifications", ...adminOnly, companyVerificationController.adminList);
 router.get("/company-verifications/:id", ...adminOnly, companyVerificationController.adminDetail);
 router.patch("/company-verifications/:id", ...adminOnly, companyVerificationController.adminDecide);
+router.post("/company-verifications/:id/ai-assessment", ...adminOnly, aiVerificationController.runCompanyAiReview);
 
 // ---- Payments ----
 router.get("/payments", ...adminOnly, paymentAdminController.adminPayments);

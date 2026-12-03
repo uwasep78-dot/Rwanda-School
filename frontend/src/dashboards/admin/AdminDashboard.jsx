@@ -68,7 +68,7 @@ export default function AdminDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps] = await Promise.all([
+      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps, fil] = await Promise.all([
         adminAPI.stats().catch(() => ({ data: null })),
         adminAPI.studentVerifications().catch(() => ({ data: [] })),
         adminAPI.companyVerifications().catch(() => ({ data: [] })),
@@ -99,7 +99,7 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fileCategory]);
 
   useEffect(() => {
     loadAll();
@@ -131,6 +131,33 @@ export default function AdminDashboard() {
       await loadAll();
     } catch (err) {
       setError(apiError(err, 'Decision failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+
+  async function runStudentAiReview(v) {
+    setBusy(true);
+    setError('');
+    try {
+      await adminAPI.aiReviewStudentVerification(v.id);
+      await loadAll();
+    } catch (err) {
+      setError(apiError(err, 'AI review failed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runCompanyAiReview(v) {
+    setBusy(true);
+    setError('');
+    try {
+      await adminAPI.aiReviewCompanyVerification(v.id);
+      await loadAll();
+    } catch (err) {
+      setError(apiError(err, 'AI review failed'));
     } finally {
       setBusy(false);
     }
@@ -421,7 +448,12 @@ export default function AdminDashboard() {
                     {s.student?.educationLevel || '—'}
                     {s.student?.province || s.student?.district ? ` · ${[s.student?.province, s.student?.district].filter(Boolean).join(', ')}` : ''}
                   </p>
-                  <p className="muted-note">{s.user?.email}</p>
+                  <p className="muted-note">{s.user?.email} · {s.user?.phone || 'No phone supplied'}</p>
+                  <p className="muted-note">
+                    School code: {s.student?.schoolCode || '—'} · Academic year: {s.student?.academicYear || '—'} ·
+                    Department: {s.student?.department || '—'} · Section: {s.student?.section || '—'} ·
+                    Specialization: {s.student?.specialization || '—'}
+                  </p>
                 </div>
                 <StatusPill status={s.status} />
               </div>
@@ -431,6 +463,10 @@ export default function AdminDashboard() {
                     View document
                   </button>
                 )}
+
+                <button className="btn btn-outline-dark btn-sm" disabled={busy} onClick={() => runStudentAiReview(s)}>
+                  {s.aiAssessment ? 'Run AI check again' : 'AI consistency check'}
+                </button>
                 {s.status === 'PENDING' && (
                   <>
                     <button className="btn btn-green btn-sm" disabled={busy} onClick={() => decideStudent(s, 'APPROVED')}>
@@ -445,6 +481,16 @@ export default function AdminDashboard() {
                   </>
                 )}
               </div>
+
+              {s.aiAssessment && (
+                <div className="notice" style={{ marginTop: 12 }}>
+                  <b>AI metadata review: {s.aiAssessment.riskLevel || 'UNASSESSED'}</b>
+                  <p className="muted-note">{s.aiAssessment.reasoning}</p>
+                  {s.aiAssessment.flags?.length > 0 && <p className="muted-note">Flags: {s.aiAssessment.flags.join(' · ')}</p>}
+                  {s.aiAssessment.manualChecks?.length > 0 && <p className="muted-note">Administrator checks: {s.aiAssessment.manualChecks.join(' · ')}</p>}
+                  <small className="muted-note">Advisory only — not proof of student identity or enrollment.</small>
+                </div>
+              )}
               {s.history && s.history.length > 0 && (
                 <div className="timeline" style={{ marginTop: 12 }}>
                   {s.history.slice(-3).map((h, i) => (
@@ -482,6 +528,13 @@ export default function AdminDashboard() {
                       {c.snapshot?.officialEmail || c.officialEmail} · {c.snapshot?.district || '—'} · {c.snapshot?.sector || '—'}
                     </p>
                     <p className="muted-note">Reg no: {c.snapshot?.businessRegistrationNumber || '—'}</p>
+                    <p className="muted-note">
+                      Phone: {c.snapshot?.phone || '—'} · Address: {c.snapshot?.address || '—'} ·
+                      Contact: {c.snapshot?.contactPerson || '—'} ({c.snapshot?.contactPosition || '—'})
+                    </p>
+                    <p className="muted-note">
+                      Website: {c.snapshot?.website || '—'} · Supported trades: {(c.snapshot?.supportedTrades || []).join(', ') || '—'}
+                    </p>
                   </div>
                 </div>
                 <StatusPill status={c.status} />
@@ -497,6 +550,10 @@ export default function AdminDashboard() {
                     View logo
                   </button>
                 )}
+
+                <button className="btn btn-outline-dark btn-sm" disabled={busy} onClick={() => runCompanyAiReview(c)}>
+                  {c.aiAssessment ? 'Run AI check again' : 'AI consistency check'}
+                </button>
                 {c.status === 'PENDING' && (
                   <>
                     <button className="btn btn-green btn-sm" disabled={busy} onClick={() => decideCompany(c, 'APPROVED')}>
@@ -511,6 +568,16 @@ export default function AdminDashboard() {
                   </>
                 )}
               </div>
+
+              {c.aiAssessment && (
+                <div className="notice" style={{ marginTop: 12 }}>
+                  <b>AI metadata review: {c.aiAssessment.riskLevel || 'UNASSESSED'}</b>
+                  <p className="muted-note">{c.aiAssessment.reasoning}</p>
+                  {c.aiAssessment.flags?.length > 0 && <p className="muted-note">Flags: {c.aiAssessment.flags.join(' · ')}</p>}
+                  {c.aiAssessment.manualChecks?.length > 0 && <p className="muted-note">Administrator checks: {c.aiAssessment.manualChecks.join(' · ')}</p>}
+                  <small className="muted-note">Advisory only — not proof of company registration or identity.</small>
+                </div>
+              )}
             </div>
           ))}
         </div>

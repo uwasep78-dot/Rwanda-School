@@ -36,6 +36,7 @@ function serialise(v) {
     companyId: v.companyId ? v.companyId.toString() : null,
     userId: v.userId ? v.userId.toString() : null,
     status: v.status,
+    aiAssessment: v.aiAssessment || null,
     submittedAt: v.submittedAt,
     reviewedAt: v.reviewedAt,
     decisionNotes: v.decisionNotes,
@@ -143,6 +144,7 @@ const companyResubmit = async (req, res, next) => {
     verification.registrationDocumentFileId = certificate._id;
     verification.snapshot = snapshotFrom(profile);
     verification.status = COMPANY_VERIFICATION_STATUS.PENDING;
+    verification.aiAssessment = undefined;
     verification.submittedAt = new Date();
     verification.reviewedAt = undefined;
     verification.decisionNotes = undefined;

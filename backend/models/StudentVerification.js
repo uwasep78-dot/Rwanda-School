@@ -20,6 +20,7 @@ const studentVerificationSchema = new mongoose.Schema(
       specialization: String,
       academicYear: String,
     },
+    aiAssessment: { type: mongoose.Schema.Types.Mixed, default: null },
     status: {
       type: String,
       enum: ["PENDING", "APPROVED", "REJECTED", "INFO_REQUESTED"],
