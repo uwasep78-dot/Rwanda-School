@@ -48,17 +48,21 @@ async function seed() {
   const password = process.env.ADMIN_PASSWORD || "";
   const fullName = (process.env.ADMIN_FULL_NAME || "Platform Admin").trim();
   const phone = (process.env.ADMIN_PHONE || "").trim();
-  if (email && password) {
+  if (email) {
     const existing = await User.findOne({ email });
-    if (!existing) {
-      if (!phone) throw new Error("ADMIN_PHONE is required when creating a new admin user");
+    if (existing) {
+      existing.role = "PLATFORM_ADMIN";
+      existing.enabled = true;
+      await existing.save();
+      adminStatus = `promoted ${email} (existing password and profile preserved)`;
+    } else if (password && phone) {
       await User.create({ fullName, email, phone, passwordHash: await bcrypt.hash(password, 10), role: "PLATFORM_ADMIN", enabled: true });
       adminStatus = `created ${email}`;
     } else {
-      adminStatus = `exists ${email}`;
+      throw new Error("ADMIN_PASSWORD and ADMIN_PHONE are required only when creating a new admin user");
     }
   } else {
-    adminStatus = "skipped (set ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_PHONE to bootstrap)";
+    adminStatus = "skipped (set ADMIN_EMAIL to promote or ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_PHONE to create)";
   }
 
   console.log(`Seed complete. trades:+${tradesCreated}, plans:+${plansCreated}, admin:${adminStatus}`);
