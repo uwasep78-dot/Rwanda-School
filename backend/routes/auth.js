@@ -23,7 +23,7 @@ const loginLimiter = rateLimit({
 
 router.post("/register/student", registerValidation, handleValidation, registerStudent);
 router.post("/register/company", companyRegisterValidation, handleValidation, registerCompany);
-router.post("/login", loginLimiter, loginValidation, handleValidation, login);
+router.post("/login", loginLimiter, loginValidation, handleValidation, login);\nrouter.post("/google", loginLimiter, googleLogin);
 router.get("/me", authenticate, me);
 
 module.exports = router;
