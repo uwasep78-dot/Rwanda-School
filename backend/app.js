@@ -40,7 +40,7 @@ function createApp() {
           "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
           "script-src": ["'self'"],
-          "connect-src": ["'self'"],
+          "connect-src": ["'self'", "https://rwanda-school-api-2q1t.onrender.com"],
           "frame-src": ["'self'", "blob:"],
           "object-src": ["'self'", "blob:"],
         },
@@ -51,21 +51,29 @@ function createApp() {
   app.use(express.json({ limit: "2mb" }));
   app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
+  const allowedOrigins = new Set([
+    process.env.CLIENT_ORIGIN || "http://localhost:5051",
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:3000",
+    "http://localhost:5050",
+    "http://localhost:5051",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:5050",
+    "http://127.0.0.1:5051",
+  ]);
+
   app.use(
     cors({
-      origin: [
-        process.env.CLIENT_ORIGIN || "http://localhost:5051",
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://localhost:3000",
-        "http://localhost:5050",
-        "http://localhost:5051",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:5174",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:5050",
-        "http://127.0.0.1:5051",
-      ],
+      origin(origin, callback) {
+        const isNetlifyDeploy = /^https:\/\/(?:deploy-preview-\\d+|[a-z0-9-]+)--rwanda-school\\.netlify\\.app$/.test(origin || "");
+        if (!origin || allowedOrigins.has(origin) || isNetlifyDeploy) {
+          return callback(null, true);
+        }
+        return callback(new Error("Origin not allowed by CORS"));
+      },
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Authorization", "Content-Type"],
       credentials: true,
