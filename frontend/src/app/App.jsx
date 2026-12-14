@@ -16,7 +16,8 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/choose-path" element={<RoleSelectionPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register/company" element={<RegisterPage initialRole="company" />} />
+      <Route path="/register" element={<RegisterPage initialRole="student" />} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
       <Route path="/student" element={<ProtectedRoute roles={["STUDENT"]}><StudentDashboard /></ProtectedRoute>} />
       <Route path="/company" element={<ProtectedRoute roles={["COMPANY_SUPERVISOR"]}><CompanyDashboard /></ProtectedRoute>} />
