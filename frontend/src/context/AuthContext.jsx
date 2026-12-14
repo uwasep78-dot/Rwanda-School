@@ -34,7 +34,12 @@ export function AuthProvider({children}){
     return persist(data.user,data.token);
   }
 
-  async function googleLogin(credential){\n    const {data}=await authAPI.googleLogin(credential);\n    return persist(data.user,data.token);\n  }\n\n  async function registerStudent(payload){
+  async function googleLogin(credential){
+    const {data}=await authAPI.googleLogin(credential);
+    return persist(data.user,data.token);
+  }
+
+  async function registerStudent(payload){
     const {data}=await authAPI.registerStudent(payload);
     return persist(data.user,data.token);
   }
