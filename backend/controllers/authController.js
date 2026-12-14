@@ -1,4 +1,4 @@
-﻿const bcrypt = require("bcryptjs");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { body } = require("express-validator");
 const User = require("../models/User");
@@ -337,6 +337,65 @@ const login = async (req, res, next) => {
     next(err);
   }
 };
+
+let googleSigningKeys = null;
+let googleSigningKeysExpiry = 0;
+
+async function googleLogin(req, res, next) {
+  try {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const credential = req.body && req.body.credential;
+    if (!clientId) return res.status(503).json({ message: "Google sign-in is not configured yet." });
+    if (typeof credential !== "string" || credential.length > 10000) {
+      return res.status(400).json({ message: "A valid Google credential is required." });
+    }
+
+    const decoded = jwt.decode(credential, { complete: true });
+    if (!decoded || !decoded.header || !decoded.header.kid || decoded.header.alg !== "RS256") {
+      return res.status(401).json({ message: "Google sign-in could not be verified." });
+    }
+
+    if (!googleSigningKeys || Date.now() >= googleSigningKeysExpiry) {
+      const response = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+      if (!response.ok) throw new Error("Google signing keys could not be loaded");
+      const body = await response.json();
+      googleSigningKeys = body.keys || [];
+      const cacheControl = response.headers.get("cache-control") || "";
+      const maxAge = Number((cacheControl.match(/max-age=(\\d+)/) || [])[1] || 3600);
+      googleSigningKeysExpiry = Date.now() + Math.min(maxAge, 86400) * 1000;
+    }
+
+    const jwk = googleSigningKeys.find((key) => key.kid === decoded.header.kid && key.kty === "RSA");
+    if (!jwk) return res.status(401).json({ message: "Google sign-in credential has expired. Please try again." });
+
+    const publicKey = require("crypto").createPublicKey({ key: jwk, format: "jwk" });
+    const claims = jwt.verify(credential, publicKey, {
+      algorithms: ["RS256"],
+      audience: clientId,
+      issuer: ["accounts.google.com", "https://accounts.google.com"],
+    });
+
+    const email = String(claims.email || "").trim().toLowerCase();
+    const isGmail = email.endsWith("@gmail.com");
+    const isWorkspace = typeof claims.hd === "string" && claims.hd.length > 0;
+    if (!email || claims.email_verified !== true || (!isGmail && !isWorkspace)) {
+      return res.status(403).json({ message: "Use a verified Gmail or Google Workspace account to continue." });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({ message: "No Rwanda School account matches this Google email. Complete student or company registration first, then sign in with Google." });
+    }
+    if (!user.enabled) return res.status(403).json({ message: "This account is currently disabled. Contact the school platform administrator." });
+
+    return res.json({ token: tokenFor(user), user: userPayload(user) });
+  } catch (err) {
+    if (err && (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError" || err.name === "NotBeforeError")) {
+      return res.status(401).json({ message: "Google sign-in credential is invalid or expired. Please try again." });
+    }
+    next(err);
+  }
+}
 
 const me = async (req, res, next) => {
   try {
