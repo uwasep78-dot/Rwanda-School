@@ -15,7 +15,7 @@ export default function RoleSelectionPage(){
             <div className="body">
               <h3>I'm a Student</h3>
               <p>Find internship opportunities that match your TVET trade, academic background, and career goals.</p>
-              <Link to="/register?role=student" className="btn btn-blue">Register as a Student <ArrowRight size={16}/></Link>
+              <Link to="/register" className="btn btn-blue">Register as a Student <ArrowRight size={16}/></Link>
             </div>
           </article>
           <article className="path-card">
@@ -23,7 +23,7 @@ export default function RoleSelectionPage(){
             <div className="body">
               <h3>I'm a Company</h3>
               <p>Connect with talented students, publish internship vacancies, and grow your workforce.</p>
-              <Link to="/register?role=company" className="btn btn-blue">Register as a Company <ArrowRight size={16}/></Link>
+              <Link to="/register/company" className="btn btn-blue">Register as a Company <ArrowRight size={16}/></Link>
             </div>
           </article>
         </div>
