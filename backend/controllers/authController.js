@@ -25,7 +25,7 @@ const EDUCATION_LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"]
 const registerValidation = [
   body("fullName").trim().isLength({ min: 2, max: 100 }).withMessage("Full name must be 2-100 characters"),
   body("email").trim().isEmail().withMessage("A valid email address is required").isLength({ max: 254 }).normalizeEmail(),
-  body("phone").trim().matches(/^\\+?[0-9()\\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
+  body("phone").trim().matches(/^\+?[0-9()\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
   body("password").isString().isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 characters"),
   body("schoolCode").trim().isLength({ min: 3, max: 32 }).withMessage("School verification code must be 3-32 characters"),
   body("admissionNumber").trim().isLength({ min: 2, max: 80 }).withMessage("Student registration / admission number must be 2-80 characters"),
@@ -42,7 +42,7 @@ const registerValidation = [
 const companyRegisterValidation = [
   body("companyName").trim().isLength({ min: 2, max: 120 }).withMessage("Company name must be 2-120 characters"),
   body("email").trim().isEmail().withMessage("A valid email address is required").isLength({ max: 254 }).normalizeEmail(),
-  body("phone").trim().matches(/^\\+?[0-9()\\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
+  body("phone").trim().matches(/^\+?[0-9()\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
   body("password").isString().isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 characters"),
   body("address").trim().isLength({ min: 3, max: 250 }).withMessage("Address must be 3-250 characters"),
   body("description").trim().isLength({ min: 20, max: 2000 }).withMessage("Company description must be 20-2000 characters"),
