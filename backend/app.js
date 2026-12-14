@@ -68,7 +68,7 @@ function createApp() {
   app.use(
     cors({
       origin(origin, callback) {
-        const isNetlifyDeploy = /^https:\/\/(?:deploy-preview-\\d+|[a-z0-9-]+)--rwanda-school\\.netlify\\.app$/.test(origin || "");
+        const isNetlifyDeploy = Boolean(origin) && origin.startsWith("https://") && origin.endsWith("--rwanda-school.netlify.app") && origin.split(".")[0].includes("--rwanda-school");
         if (!origin || allowedOrigins.has(origin) || isNetlifyDeploy) {
           return callback(null, true);
         }
