@@ -8,7 +8,9 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);\n  const googleButtonRef = useRef(null);\n  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const [busy, setBusy] = useState(false);
+  const googleButtonRef = useRef(null);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   useEffect(() => {
     if (!googleClientId || !googleButtonRef.current) return undefined;
@@ -18,7 +20,7 @@ export default function LoginPage() {
       window.google.accounts.id.initialize({
         client_id: googleClientId,
         callback: async (response) => {
-          if (!response.credential || busy) return;
+          if (!response.credential) return;
           setError('');
           setBusy(true);
           try {
@@ -58,7 +60,7 @@ export default function LoginPage() {
       cancelled = true;
       if (script) script.removeEventListener('load', renderGoogleButton);
     };
-  }, [googleClientId, googleLogin, navigate, busy]);
+  }, [googleClientId, googleLogin, navigate]);
 
   async function submit(e) {
     e.preventDefault();
