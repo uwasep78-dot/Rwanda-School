@@ -32,8 +32,8 @@ export default function HomePage(){
             <h1>Connect Your Skills<br/>to <span className="accent">Real-World</span><br/>Opportunities.</h1>
             <p>InternConnect Rwanda connects TVET students with companies offering practical training, internships, and career opportunities.</p>
             <div className="hero-actions">
-              <Link to="/choose-path" className="btn btn-blue">Join as a Student <ArrowRight size={17}/></Link>
-              <Link to="/choose-path" className="btn btn-outline">Register as a Company <ArrowRight size={17}/></Link>
+              <Link to="/register" className="btn btn-blue">Join as a Student <ArrowRight size={17}/></Link>
+              <Link to="/register/company" className="btn btn-outline">Register as a Company <ArrowRight size={17}/></Link>
             </div>
             <div className="hero-stats">
               {heroStats.map(s=>(
@@ -94,7 +94,7 @@ export default function HomePage(){
           <div className="cta-content">
             <h2>Building a Skilled and Innovative Rwanda</h2>
             <p>Together, let's build a future where skills meet opportunities. Join thousands of students and companies already connected.</p>
-            <Link to="/choose-path" className="btn btn-blue">Join InternConnect Rwanda <ArrowRight size={17}/></Link>
+            <Link to="/register" className="btn btn-blue">Join InternConnect Rwanda <ArrowRight size={17}/></Link>
             <div className="cta-chips">
               <span className="cta-chip"><Wallet size={16}/>Free for Students</span>
               <span className="cta-chip"><ShieldCheck size={16}/>Verified Companies</span>
