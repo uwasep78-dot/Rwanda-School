@@ -25,7 +25,7 @@ export default function SiteHeader() {
           .site-header .container { position: relative; justify-content: space-between; gap: 12px; }
           .site-header .mobile-menu-toggle { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; color: var(--navy); }
           .site-header .mobile-menu-toggle:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-          .site-header nav.mobile-menu { display: ${menuOpen ? 'flex' : 'none'}; position: absolute; top: 72px; left: 0; right: 0; margin: 0; padding: 14px 20px 18px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(10,30,60,.10); flex-direction: column; align-items: stretch; gap: 0; }
+          .site-header nav:not(.mobile-menu) { display: none; }\n          .site-header nav.mobile-menu { display: ${menuOpen ? 'flex' : 'none'}; position: absolute; top: 72px; left: 0; right: 0; margin: 0; padding: 14px 20px 18px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 12px 24px rgba(10,30,60,.10); flex-direction: column; align-items: stretch; gap: 0; }
           .site-header nav.mobile-menu a:not(.nav-join) { display: block !important; padding: 12px 4px; }
           .site-header nav.mobile-menu .nav-join { display: block; text-align: center; margin-top: 8px; }
           .site-header nav.mobile-menu .icon-btn { align-self: flex-start; margin-top: 8px; }
