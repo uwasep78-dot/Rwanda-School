@@ -422,3 +422,7 @@ tr:hover td{background:#fafbfe}
   .cta-content{padding:28px}
   .notif-popover{position:fixed;left:12px;right:12px;top:70px;width:auto}
 }
+
+/* Mobile dashboard usability */
+@media(max-width:900px){.sidebar{z-index:60;box-shadow:12px 0 32px rgba(10,30,60,.18)}.dash-topbar{padding:0 16px;gap:10px}.dash-topbar h2{font-size:15px}.dash-content{min-width:0;overflow-x:hidden}.panel,.dash-card{min-width:0}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}table{min-width:620px}}
+@media(max-width:640px){.dash-topbar{height:62px;padding:0 12px}.dash-topbar .company-sub{display:none}.dash-topbar .avatar{width:32px;height:32px;font-size:12px}.dash-content{padding:14px 12px}.panel{padding:16px}.opp-card{align-items:flex-start;flex-wrap:wrap;padding:16px}.opp-info{flex-basis:calc(100% - 74px)}.auth-card{padding:24px 18px}.auth-card-wide{width:100%}.form-grid,.field-row{grid-template-columns:minmax(0,1fr)}.form-grid .full{grid-column:auto}.chat-input{padding:10px}.bubble{max-width:88%}}
