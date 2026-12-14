@@ -361,7 +361,7 @@ async function googleLogin(req, res, next) {
       const body = await response.json();
       googleSigningKeys = body.keys || [];
       const cacheControl = response.headers.get("cache-control") || "";
-      const maxAge = Number((cacheControl.match(/max-age=(\\d+)/) || [])[1] || 3600);
+      const maxAge = Number((cacheControl.match(/max-age=(\d+)/) || [])[1] || 3600);
       googleSigningKeysExpiry = Date.now() + Math.min(maxAge, 86400) * 1000;
     }
 
@@ -462,6 +462,7 @@ module.exports = {
   registerStudent,
   registerCompany,
   login,
+  googleLogin,
   me,
   paymentConfig,
   assertOwnedFile,
