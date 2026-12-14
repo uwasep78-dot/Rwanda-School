@@ -53,9 +53,20 @@ async function seed() {
     if (existing) {
       existing.role = "PLATFORM_ADMIN";
       existing.enabled = true;
+      if (password) {
+        if (password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
+          throw new Error("ADMIN_PASSWORD must be 12-72 bytes when resetting an existing admin password");
+        }
+        existing.passwordHash = await bcrypt.hash(password, 12);
+        adminStatus = `promoted ${email} and securely reset password`;
+      } else {
+        adminStatus = `promoted ${email} (existing password preserved)`;
+      }
       await existing.save();
-      adminStatus = `promoted ${email} (existing password and profile preserved)`;
     } else if (password && phone) {
+      if (password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
+        throw new Error("ADMIN_PASSWORD must be 12-72 bytes");
+      }
       await User.create({ fullName, email, phone, passwordHash: await bcrypt.hash(password, 10), role: "PLATFORM_ADMIN", enabled: true });
       adminStatus = `created ${email}`;
     } else {
