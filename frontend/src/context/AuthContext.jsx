@@ -34,7 +34,7 @@ export function AuthProvider({children}){
     return persist(data.user,data.token);
   }
 
-  async function registerStudent(payload){
+  async function googleLogin(credential){\n    const {data}=await authAPI.googleLogin(credential);\n    return persist(data.user,data.token);\n  }\n\n  async function registerStudent(payload){
     const {data}=await authAPI.registerStudent(payload);
     return persist(data.user,data.token);
   }
@@ -46,7 +46,7 @@ export function AuthProvider({children}){
 
   function logout(){localStorage.removeItem('icr_token');localStorage.removeItem('icr_user');setToken(null);setUser(null);window.location.href='/login';}
 
-  const value=useMemo(()=>({user,ready,token,login,registerStudent,registerCompany,logout}),[user,ready,token]);
+  const value=useMemo(()=>({user,ready,token,login,googleLogin,registerStudent,registerCompany,logout}),[user,ready,token]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 export const useAuth=()=>useContext(AuthContext);
