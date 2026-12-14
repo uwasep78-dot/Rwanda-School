@@ -74,7 +74,7 @@ export function sendChatMessage(conversationId, content, files = []) {
 }
 
 export const authAPI = {
-  login: (email, password) => api.post('/auth/login', { email, password }),
+  login: (email, password) => api.post('/auth/login', { email, password }),\n  googleLogin: (credential) => api.post('/auth/google', { credential }),
   registerStudent: (data) => api.post('/auth/register/student', data),
   registerCompany: (data) => api.post('/auth/register/company', data),
   me: () => api.get('/auth/me'),
