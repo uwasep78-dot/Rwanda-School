@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { GraduationCap, Building2, CheckCircle2, Search } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { CheckCircle2, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { tradeAPI, schoolAPI, geoAPI, uploadRegisterFile, apiError } from '../api';
 import SiteHeader from '../components/SiteHeader';
@@ -37,11 +37,10 @@ const EMPTY = {
   supportedTrades: [],
 };
 
-export default function RegisterPage() {
+export default function RegisterPage({ initialRole = 'student' } = {}) {
   const { registerStudent, registerCompany } = useAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [role, setRole] = useState(params.get('role') === 'company' ? 'company' : 'student');
+  const role = initialRole === 'company' ? 'company' : 'student';
   const [form, setForm] = useState(EMPTY);
   const [trades, setTrades] = useState([]);
   const [provinces, setProvinces] = useState([]);
@@ -251,14 +250,6 @@ export default function RegisterPage() {
         <form className="auth-card auth-card-wide" onSubmit={submit} aria-busy={busy}>
           <h1>Create your account</h1>
           <p>Join InternConnect Rwanda. Verification is reviewed by an administrator.</p>
-          <div className="role-tabs">
-            <button type="button" className={`role-tab ${role === 'student' ? 'active' : ''}`} onClick={() => setRole('student')}>
-              <GraduationCap size={17} /> Student
-            </button>
-            <button type="button" className={`role-tab ${role === 'company' ? 'active' : ''}`} onClick={() => setRole('company')}>
-              <Building2 size={17} /> Company
-            </button>
-          </div>
           {error && <div className="form-error" role="alert" aria-live="polite">{error}</div>}
 
           {role === 'student' ? (
