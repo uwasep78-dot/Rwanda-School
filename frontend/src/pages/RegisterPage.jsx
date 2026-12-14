@@ -248,7 +248,7 @@ export default function RegisterPage() {
     <>
       <SiteHeader />
       <main className="auth-wrap">
-        <form className="auth-card auth-card-wide" onSubmit={submit}>
+        <form className="auth-card auth-card-wide" onSubmit={submit} aria-busy={busy}>
           <h1>Create your account</h1>
           <p>Join InternConnect Rwanda. Verification is reviewed by an administrator.</p>
           <div className="role-tabs">
@@ -259,23 +259,23 @@ export default function RegisterPage() {
               <Building2 size={17} /> Company
             </button>
           </div>
-          {error && <div className="form-error">{error}</div>}
+          {error && <div className="form-error" role="alert" aria-live="polite">{error}</div>}
 
           {role === 'student' ? (
             <>
               <div className="field-row">
                 <div className="field">
                   <label>Full name</label>
-                  <input required placeholder="Jean Claude Maniraguha" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
+                  <input required maxLength={100} autoComplete="name" placeholder="Jean Claude Maniraguha" value={form.fullName} onChange={(e) => set('fullName', e.target.value)} />
                 </div>
                 <div className="field">
                   <label>Phone</label>
-                  <input required placeholder="+250 7XX XXX XXX" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+                  <input required type="tel" inputMode="tel" maxLength={20} autoComplete="tel" placeholder="+250 7XX XXX XXX" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
                 </div>
               </div>
               <div className="field">
                 <label>Email address</label>
-                <input type="email" required placeholder="you@student.rw" value={form.email} onChange={(e) => set('email', e.target.value)} />
+                <input type="email" required maxLength={254} autoComplete="email" inputMode="email" autoCapitalize="none" placeholder="you@student.rw" value={form.email} onChange={(e) => set('email', e.target.value)} />
               </div>
 
               {/* Cascading location selector */}
@@ -395,11 +395,11 @@ export default function RegisterPage() {
               <div className="field-row">
                 <div className="field">
                   <label>Student registration / admission number</label>
-                  <input required placeholder="e.g. 2024/CS/01234" value={form.admissionNumber} onChange={(e) => set('admissionNumber', e.target.value)} />
+                  <input required maxLength={80} placeholder="e.g. 2024/CS/01234" value={form.admissionNumber} onChange={(e) => set('admissionNumber', e.target.value)} />
                 </div>
                 <div className="field">
                   <label>Academic year</label>
-                  <input placeholder="e.g. Year 2" value={form.academicYear} onChange={(e) => set('academicYear', e.target.value)} />
+                  <input required maxLength={20} placeholder="e.g. Year 2" value={form.academicYear} onChange={(e) => set('academicYear', e.target.value)} />
                 </div>
               </div>
 
@@ -426,12 +426,12 @@ export default function RegisterPage() {
             <>
               <div className="field">
                 <label>Company name</label>
-                <input required placeholder="e.g. Tech Solutions Ltd." value={form.companyName} onChange={(e) => set('companyName', e.target.value)} />
+                <input required minLength={2} maxLength={120} autoComplete="organization" placeholder="e.g. Tech Solutions Ltd." value={form.companyName} onChange={(e) => set('companyName', e.target.value)} />
               </div>
               <div className="field-row">
                 <div className="field">
                   <label>Work email</label>
-                  <input type="email" required placeholder="hr@company.rw" value={form.email} onChange={(e) => set('email', e.target.value)} />
+                  <input type="email" required maxLength={254} autoComplete="email" inputMode="email" autoCapitalize="none" placeholder="hr@company.rw" value={form.email} onChange={(e) => set('email', e.target.value)} />
                 </div>
                 <div className="field">
                   <label>Phone</label>
@@ -441,7 +441,7 @@ export default function RegisterPage() {
               <div className="field-row">
                 <div className="field">
                   <label>Business registration number</label>
-                  <input required placeholder="e.g. 123456/RDB/2024" value={form.businessRegistrationNumber} onChange={(e) => set('businessRegistrationNumber', e.target.value)} />
+                  <input required minLength={2} maxLength={100} placeholder="e.g. 123456/RDB/2024" value={form.businessRegistrationNumber} onChange={(e) => set('businessRegistrationNumber', e.target.value)} />
                 </div>
                 <div className="field">
                   <label>Sector</label>
@@ -478,11 +478,11 @@ export default function RegisterPage() {
               </div>
               <div className="field">
                 <label>Physical address</label>
-                <input required placeholder="Street, building, city" value={form.address} onChange={(e) => set('address', e.target.value)} />
+                <input required minLength={3} maxLength={250} autoComplete="street-address" placeholder="Street, building, city" value={form.address} onChange={(e) => set('address', e.target.value)} />
               </div>
               <div className="field">
                 <label>Company description</label>
-                <textarea required rows={3} placeholder="What does your company do?" value={form.description} onChange={(e) => set('description', e.target.value)} />
+                <textarea required minLength={20} maxLength={2000} rows={3} placeholder="What does your company do?" value={form.description} onChange={(e) => set('description', e.target.value)} />
               </div>
               <div className="field">
                 <label>Trades you can host interns in</label>
@@ -524,11 +524,11 @@ export default function RegisterPage() {
           <div className="field-row">
             <div className="field">
               <label>Password</label>
-              <input type="password" required minLength={8} placeholder="At least 8 characters" value={form.password} onChange={(e) => set('password', e.target.value)} />
+              <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" placeholder="At least 8 characters" value={form.password} onChange={(e) => set('password', e.target.value)} />
             </div>
             <div className="field">
               <label>Confirm password</label>
-              <input type="password" required placeholder="Repeat password" value={form.confirm} onChange={(e) => set('confirm', e.target.value)} />
+              <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" placeholder="Repeat password" value={form.confirm} onChange={(e) => set('confirm', e.target.value)} />
             </div>
           </div>
           <button className="btn btn-blue" style={{ width: '100%', marginTop: 6 }} disabled={busy}>
