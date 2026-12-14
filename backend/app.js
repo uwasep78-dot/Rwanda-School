@@ -80,7 +80,21 @@ function createApp() {
     })
   );
 
-  app.use("/files-public", express.static(fileService.PUBLIC_ROOT, { fallthrough: true }));
+  // Public file URLs are resolved through metadata so private categories (including
+  // historical chat uploads) cannot be exposed by a static-directory mount.
+  app.get("/files-public/:fileId/:name?", async (req, res, next) => {
+    try {
+      const asset = await fileService.findByFileId(req.params.fileId);
+      if (!asset || asset.category !== "logo" || asset.visibility !== "public") {
+        return res.status(404).json({ message: "File not found" });
+      }
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      await fileService.streamById(asset, res);
+    } catch (err) {
+      if (err instanceof fileService.HttpError) return res.status(err.status).json({ message: err.message });
+      next(err);
+    }
+  });
 
   app.use("/api/health", healthRoutes);
   app.use("/api/config/payment", paymentConfig);
