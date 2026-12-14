@@ -20,6 +20,7 @@ const uploadRoutes = require("./routes/uploads");
 const registerUploadRoutes = require("./routes/registerUploads");
 const fileRoutes = require("./routes/files");
 const notificationRoutes = require("./routes/notifications");
+const aiRoutes = require("./routes/ai");
 const { notFound, errorHandler } = require("./middleware/error");
 const { authenticate } = require("./middleware/auth");
 const fileService = require("./services/fileService");
@@ -111,6 +112,7 @@ function createApp() {
 app.use("/api/geo", geoRoutes);
   app.use("/api/verifications", verificationRoutes);
   app.use("/api/notifications", notificationRoutes);
+  app.use("/api/ai", aiRoutes);
   app.use("/api/admin", adminRoutes);
   app.use("/api/profiles", profileRoutes);
   app.use("/api", messagingRoutes);
