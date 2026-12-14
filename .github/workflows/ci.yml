@@ -25,8 +25,22 @@ jobs:
         run: npm run build
 
   backend:
-    name: Backend validation tests and syntax
+    name: Backend tests and MongoDB integration
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/internconnect_ci
+      JWT_SECRET: ci-only-test-secret-not-used-in-production
+      CLIENT_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,6 +54,9 @@ jobs:
       - name: Authentication validation tests
         working-directory: backend
         run: npm test
+      - name: MongoDB and API integration tests
+        working-directory: backend
+        run: npm run test:integration
       - name: Check JavaScript syntax
         working-directory: backend
         shell: bash
