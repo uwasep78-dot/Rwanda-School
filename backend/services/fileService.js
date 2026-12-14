@@ -26,7 +26,7 @@ const CONFIG = {
   },
 };
 
-const PUBLIC_CATEGORIES = ["logo", "chat"];
+const PUBLIC_CATEGORIES = ["logo"];
 
 class HttpError extends Error {
   constructor(status, message) {
