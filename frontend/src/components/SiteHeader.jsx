@@ -61,7 +61,7 @@ export default function SiteHeader() {
             ) : (
               <>
                 <Link to="/login" className="nav-login" onClick={closeMenu}>Login</Link>
-                <Link to="/choose-path" className="nav-join" onClick={closeMenu}>Get Started</Link>
+                <Link to="/register" className="nav-join" onClick={closeMenu}>Get Started</Link>
               </>
             )}
           </nav>
