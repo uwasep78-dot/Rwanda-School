@@ -23,36 +23,37 @@ const { HttpError, fileUrl } = require("../services/fileService");
 const EDUCATION_LEVELS = ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"];
 
 const registerValidation = [
-  body("fullName").trim().notEmpty().withMessage("Full name is required").isLength({ min: 2, max: 100 }).withMessage("Full name must be 2-100 chars"),
-  body("email").trim().notEmpty().withMessage("Email is required").isEmail().withMessage("Valid email is required").normalizeEmail(),
-  body("phone").trim().notEmpty().withMessage("Phone is required").isLength({ min: 7, max: 20 }).withMessage("Phone must be 7-20 chars"),
-  body("password").trim().notEmpty().withMessage("Password is required").isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 chars"),
-  body("schoolCode").trim().notEmpty().withMessage("School verification code is required"),
-  body("admissionNumber").trim().notEmpty().withMessage("Student registration / admission number is required"),
-  body("educationLevel").trim().notEmpty().withMessage("Education level is required"),
-  body("trade").trim().notEmpty().withMessage("Trade / combination is required"),
-  body("tradeId").optional({ nullable: true }),
-  body("provinceId").optional({ nullable: true }),
-  body("districtId").optional({ nullable: true }),
-  body("photoFileId").optional({ nullable: true }),
-  body("academicYear").trim().notEmpty().withMessage("Academic year is required"),
+  body("fullName").trim().isLength({ min: 2, max: 100 }).withMessage("Full name must be 2-100 characters"),
+  body("email").trim().isEmail().withMessage("A valid email address is required").isLength({ max: 254 }).normalizeEmail(),
+  body("phone").trim().matches(/^\\+?[0-9()\\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
+  body("password").isString().isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 characters"),
+  body("schoolCode").trim().isLength({ min: 3, max: 32 }).withMessage("School verification code must be 3-32 characters"),
+  body("admissionNumber").trim().isLength({ min: 2, max: 80 }).withMessage("Student registration / admission number must be 2-80 characters"),
+  body("educationLevel").trim().isIn(EDUCATION_LEVELS).withMessage("Select a valid education level"),
+  body("trade").trim().isLength({ min: 2, max: 100 }).withMessage("Trade / combination must be 2-100 characters"),
+  body("tradeId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid trade selection"),
+  body("provinceId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid province selection"),
+  body("districtId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid district selection"),
+  body("photoFileId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid photo upload"),
+  body("studentIdDocumentFileId").isMongoId().withMessage("A valid student ID document upload is required"),
+  body("academicYear").trim().isLength({ min: 4, max: 20 }).withMessage("Academic year must be 4-20 characters"),
 ];
 
 const companyRegisterValidation = [
-  body("companyName").trim().notEmpty().withMessage("Company name is required"),
-  body("email").trim().notEmpty().withMessage("Email is required").isEmail().withMessage("Valid email is required").normalizeEmail(),
-  body("phone").trim().notEmpty().withMessage("Phone is required").isLength({ min: 7, max: 20 }).withMessage("Phone must be 7-20 chars"),
-  body("password").trim().notEmpty().withMessage("Password is required").isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 chars"),
-  body("address").trim().notEmpty().withMessage("Physical address is required"),
-  body("description").trim().notEmpty().withMessage("Company description is required"),
-  body("businessRegistrationNumber").trim().notEmpty().withMessage("Business registration number is required"),
-  body("logoFileId").trim().notEmpty().withMessage("Company logo upload is required"),
-  body("registrationDocumentFileId").trim().notEmpty().withMessage("Business registration certificate upload is required"),
+  body("companyName").trim().isLength({ min: 2, max: 120 }).withMessage("Company name must be 2-120 characters"),
+  body("email").trim().isEmail().withMessage("A valid email address is required").isLength({ max: 254 }).normalizeEmail(),
+  body("phone").trim().matches(/^\\+?[0-9()\\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
+  body("password").isString().isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 characters"),
+  body("address").trim().isLength({ min: 3, max: 250 }).withMessage("Address must be 3-250 characters"),
+  body("description").trim().isLength({ min: 20, max: 2000 }).withMessage("Company description must be 20-2000 characters"),
+  body("businessRegistrationNumber").trim().isLength({ min: 2, max: 100 }).withMessage("Business registration number must be 2-100 characters"),
+  body("logoFileId").isMongoId().withMessage("A valid company logo upload is required"),
+  body("registrationDocumentFileId").isMongoId().withMessage("A valid registration certificate upload is required"),
 ];
 
 const loginValidation = [
-  body("email").trim().notEmpty().withMessage("Email is required").isEmail().withMessage("Valid email is required").normalizeEmail(),
-  body("password").trim().notEmpty().withMessage("Password is required"),
+  body("email").trim().isEmail().withMessage("A valid email address is required").isLength({ max: 254 }).normalizeEmail(),
+  body("password").isString().notEmpty().withMessage("Password is required"),
 ];
 
 const tokenFor = (user) =>
