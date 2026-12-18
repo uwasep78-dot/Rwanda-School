@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff, ShieldCheck, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import SiteHeader from '../components/SiteHeader';
@@ -9,6 +10,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const googleButtonRef = useRef(null);
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -20,16 +22,16 @@ export default function LoginPage() {
       window.google.accounts.id.initialize({
         client_id: googleClientId,
         callback: async (response) => {
-          if (!response.credential) return;
+          if (!response.credential || cancelled) return;
           setError('');
           setBusy(true);
           try {
             const user = await googleLogin(response.credential);
-            navigate(user.home || '/dashboard');
+            if (!cancelled) navigate(user.home || '/dashboard');
           } catch (err) {
-            setError(err.response?.data?.message || 'Google sign-in failed. Please try again.');
+            if (!cancelled) setError(err.response?.data?.message || 'Google sign-in failed. Please try again.');
           } finally {
-            setBusy(false);
+            if (!cancelled) setBusy(false);
           }
         },
       });
@@ -38,7 +40,7 @@ export default function LoginPage() {
         size: 'large',
         text: 'continue_with',
         shape: 'rectangular',
-        width: 320,
+        width: Math.min(340, googleButtonRef.current.clientWidth || 340),
       });
     };
 
@@ -80,10 +82,19 @@ export default function LoginPage() {
   return (
     <>
       <SiteHeader />
-      <main className="auth-wrap">
-        <form className="auth-card" onSubmit={submit} aria-busy={busy}>
-          <h1>Welcome back</h1>
-          <p>Log in to your InternConnect Rwanda account.</p>
+      <main className="auth-wrap auth-wrap-enhanced">
+        <section className="auth-intro" aria-label="Secure sign in">
+          <span className="auth-eyebrow"><ShieldCheck size={15} /> YOUR NEXT OPPORTUNITY STARTS HERE</span>
+          <h1>Welcome back to <span>InternConnect.</span></h1>
+          <p>One secure sign-in for students, companies and administrators. We’ll take you straight to the workspace for your account.</p>
+          <div className="auth-trust"><ShieldCheck size={18} /><span>Your account and sign-in are protected.</span></div>
+        </section>
+        <form className="auth-card auth-card-enhanced" onSubmit={submit} aria-busy={busy}>
+          <div className="auth-card-heading">
+            <span className="auth-card-kicker">ACCOUNT ACCESS</span>
+            <h2>Sign in</h2>
+            <p>Enter the email and password linked to your account.</p>
+          </div>
           {error && <div className="form-error" role="alert" aria-live="polite">{error}</div>}
           <div className="field">
             <label htmlFor="login-email">Email address</label>
@@ -103,34 +114,47 @@ export default function LoginPage() {
             />
           </div>
           <div className="field">
-            <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={72}
-              placeholder="Enter your password"
-              value={form.password}
-              onChange={e => setForm({ ...form, password: e.target.value })}
-            />
-          </div>
-          <button className="btn btn-blue" style={{ width: '100%', marginTop: 6 }} disabled={busy}>
-            {busy ? 'Signing in…' : 'Login'}
-          </button>
-          <div className="auth-divider" aria-hidden="true"><span>OR</span></div>
-          {googleClientId ? (
-            <div className="google-signin-wrap" aria-label="Continue with Google" aria-busy={busy}>
-              <div ref={googleButtonRef} />
+            <div className="auth-field-label">
+              <label htmlFor="login-password">Password</label>
+              <span>Keep it private</span>
             </div>
-          ) : (
-            <button type="button" className="btn btn-outline-dark" style={{ width: '100%' }} disabled>
-              Continue with Google
-            </button>
+            <div className="password-control">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                maxLength={72}
+                placeholder="Enter your password"
+                value={form.password}
+                onChange={e => setForm({ ...form, password: e.target.value })}
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword(value => !value)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+          <button className="btn btn-blue auth-submit" type="submit" disabled={busy}>
+            {busy ? 'Signing you in…' : 'Sign in'}
+            {!busy && <ArrowRight size={17} />}
+          </button>
+          <p className="auth-role-note">Students, company teams and administrators use this same sign-in. Access is assigned by your account role.</p>
+          {googleClientId && (
+            <>
+              <div className="auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
+              <div className="google-signin-wrap" aria-label="Continue with Google" aria-busy={busy}>
+                <div ref={googleButtonRef} />
+              </div>
+            </>
           )}
-          {!googleClientId && <p className="field-hint">Google sign-in will appear after the Google client ID is configured in the frontend hosting settings.</p>}
-          <p className="auth-note">Don't have an account? <Link to="/choose-path">Get started</Link></p>
+          <p className="auth-note">New to InternConnect? <Link to="/choose-path">Create an account</Link></p>
         </form>
       </main>
     </>
