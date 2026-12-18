@@ -4,7 +4,7 @@ import { Search, MapPin, Briefcase, SearchX, Send, X, CalendarDays, ShieldAlert,
 import SiteHeader from '../components/SiteHeader';
 import CompanyLogo from '../components/CompanyLogo';
 import FileDrop from '../components/FileDrop';
-import { internshipAPI, applicationAPI, uploadFile, apiError } from '../api';
+import { internshipAPI, applicationAPI, geoAPI, uploadFile, apiError } from '../api';
 import { useAuth } from '../context/AuthContext';
 
 function OppCard({ job, onApply, applied }) {
@@ -75,6 +75,30 @@ export default function OpportunitiesPage() {
     }
   }, [ready, user]);
 
+  // Load filter choices independently of the currently filtered result list.
+  // This keeps sectors and all Rwanda districts available even when there are no
+  // approved vacancies yet, or when a user narrows the search.
+  useEffect(() => {
+    let alive = true;
+    Promise.all([geoAPI.filters(), internshipAPI.list({})])
+      .then(([filterResponse, jobsResponse]) => {
+        if (!alive) return;
+        const filterData = filterResponse.data || {};
+        const allJobs = jobsResponse.data || [];
+        setSectors(filterData.sectors || []);
+        setDistricts(filterData.districts || []);
+        setCompanies([...new Set(allJobs.map((job) => job.companyName).filter(Boolean))].sort());
+      })
+      .catch(() => {
+        if (alive) {
+          setSectors([]);
+          setDistricts([]);
+          setCompanies([]);
+        }
+      });
+    return () => { alive = false; };
+  }, []);
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -86,20 +110,14 @@ export default function OpportunitiesPage() {
         if (district) params.district = district;
         if (company) params.company = company;
         const { data } = await internshipAPI.list(params);
-        if (!alive) return;
-        setList(data || []);
-        setSectors([...new Set((data || []).map((j) => j.sector).filter(Boolean))]);
-        setDistricts([...new Set((data || []).map((j) => j.district).filter(Boolean))]);
-        setCompanies([...new Set((data || []).map((j) => j.companyName).filter(Boolean))]);
+        if (alive) setList(data || []);
       } catch {
         if (alive) setList([]);
       } finally {
         if (alive) setLoading(false);
       }
     })();
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [q, sector, district, company]);
 
   const appliedIds = useMemo(() => new Set(apps.map((a) => String(a.internshipId))), [apps]);
