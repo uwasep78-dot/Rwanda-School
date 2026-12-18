@@ -93,6 +93,7 @@ export const geoAPI = {
   schools: (params) => api.get('/geo/schools', { params }),
   trades: () => api.get('/geo/trades'),
   levels: () => api.get('/geo/levels'),
+  filters: () => api.get('/geo/filters'),
   directory: (params) => api.get('/geo/admin/directory', { params }),
 };
 
