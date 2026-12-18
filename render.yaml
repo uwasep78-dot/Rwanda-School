@@ -10,11 +10,15 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
+      - key: NODE_VERSION
+        value: "22"
       - key: NODE_ENV
         value: production
       - key: CLIENT_ORIGIN
-        value: https://rwanda-school.netlify.app
+        sync: false
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
         sync: false
+      - key: JWT_EXPIRATION_MS
+        value: "86400000"
