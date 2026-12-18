@@ -3,6 +3,8 @@ const District = require("../models/District");
 const School = require("../models/School");
 const Trade = require("../models/Trade");
 const StudentProfile = require("../models/StudentProfile");
+const CompanyProfile = require("../models/CompanyProfile");
+const Internship = require("../models/Internship");
 
 function schoolDoc(s) {
   return {
@@ -83,6 +85,25 @@ const levels = async (req, res, next) => {
   }
 };
 
+
+const filters = async (req, res, next) => {
+  try {
+    const [companySectors, internshipSectors, internshipDistricts, districtDocs] = await Promise.all([
+      CompanyProfile.distinct("sector", { verificationStatus: "APPROVED" }),
+      Internship.distinct("sector", { status: "APPROVED" }),
+      Internship.distinct("district", { status: "APPROVED" }),
+      District.find({ active: true }).select("name").lean(),
+    ]);
+    const sectors = [...new Set([...companySectors, ...internshipSectors]
+      .map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const districts = [...new Set([...districtDocs.map((d) => d.name), ...internshipDistricts]
+      .map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    res.json({ sectors, districts });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // Full school directory for admin with student counts.
 const adminDirectory = async (req, res, next) => {
   try {
@@ -104,4 +125,4 @@ const adminDirectory = async (req, res, next) => {
   }
 };
 
-module.exports = { provinces, districts, schools, trades, levels, adminDirectory };
+module.exports = { provinces, districts, schools, trades, levels, filters, adminDirectory };
