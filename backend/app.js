@@ -53,7 +53,8 @@ function createApp() {
   app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
   const allowedOrigins = new Set([
-    process.env.CLIENT_ORIGIN || "http://localhost:5051",
+    "https://rwanda-school.netlify.app",
+    ...(process.env.CLIENT_ORIGIN ? [process.env.CLIENT_ORIGIN] : []),
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:3000",
