@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Search } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { tradeAPI, schoolAPI, geoAPI, uploadRegisterFile, apiError } from '../api';
+import { tradeAPI, geoAPI, uploadRegisterFile, apiError } from '../api';
 import SiteHeader from '../components/SiteHeader';
 import FileDrop from '../components/FileDrop';
 
@@ -43,13 +43,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const role = initialRole === 'company' ? 'company' : 'student';
   const [form, setForm] = useState(EMPTY);
   const [trades, setTrades] = useState([]);
-  const [provinces, setProvinces] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [schools, setSchools] = useState([]);
   const [schoolTrades, setSchoolTrades] = useState([]);
-  const [schoolQuery, setSchoolQuery] = useState('');
   const [codeStatus, setCodeStatus] = useState(null);
-  const [codeChecking, setCodeChecking] = useState(false);
   const [studentIdFile, setStudentIdFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
   const [registrationFile, setRegistrationFile] = useState(null);
@@ -58,36 +54,10 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
-  // Reset downstream selections whenever an upstream choice changes.
-  function onProvinceChange(provinceId) {
-    setForm((f) => ({ ...f, provinceId, districtId: '', schoolId: '', schoolCode: '', tradeId: '', trade: '' }));
-    setCodeStatus(null);
-    setSchoolTrades([]);
-  }
-  function onDistrictChange(districtId) {
-    setForm((f) => ({ ...f, districtId, schoolId: '', schoolCode: '', tradeId: '', trade: '' }));
-    setCodeStatus(null);
-    setSchoolTrades([]);
-  }
   function onSchoolChange(school) {
-    setForm((f) => ({
-      ...f,
-      schoolId: school.id,
-      schoolCode: school.code,
-      provinceId: school.provinceId || f.provinceId,
-      districtId: school.districtId || f.districtId,
-      tradeId: '',
-      trade: '',
-    }));
+    setForm((f) => ({ ...f, schoolId: school.id, schoolCode: school.code, provinceId: school.provinceId || '', districtId: school.districtId || '', tradeId: '', trade: '' }));
     setSchoolTrades(school.trades || []);
-    setCodeStatus({
-      valid: true,
-      schoolId: school.id,
-      schoolName: school.name,
-      province: school.provinceName,
-      district: school.district,
-      trades: school.trades,
-    });
+    setCodeStatus({ valid: true, schoolId: school.id, schoolName: school.name, province: school.provinceName, district: school.district, trades: school.trades });
   }
   function onTradeChange(trade) {
     setForm((f) => ({ ...f, tradeId: trade.tradeId || '', trade: trade.name }));
@@ -96,40 +66,17 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   useEffect(() => {
     (async () => {
       try {
-        const [t, p] = await Promise.all([
+        const [t, schoolList] = await Promise.all([
           tradeAPI.list().catch(() => ({ data: [] })),
-          geoAPI.provinces().catch(() => ({ data: [] })),
+          geoAPI.schools({}).catch(() => ({ data: [] })),
         ]);
         setTrades(t.data || []);
-        setProvinces(p.data || []);
+        setSchools(schoolList.data || []);
       } catch {
-        /* ignore */
+        /* Keep the form available if directory loading needs a retry. */
       }
     })();
   }, []);
-
-  // Load districts when province changes.
-  useEffect(() => {
-    if (!form.provinceId) {
-      setDistricts([]);
-      return;
-    }
-    geoAPI.districts(form.provinceId).then(({ data }) => setDistricts(data || [])).catch(() => setDistricts([]));
-  }, [form.provinceId]);
-
-  // Load schools when province + district chosen (or province only).
-  useEffect(() => {
-    const params = {};
-    if (form.provinceId) params.provinceId = form.provinceId;
-    if (form.districtId) params.districtId = form.districtId;
-    geoAPI.schools(params).then(({ data }) => setSchools(data || [])).catch(() => setSchools([]));
-  }, [form.provinceId, form.districtId]);
-
-  const filteredSchools = useMemo(() => {
-    const q = schoolQuery.trim().toLowerCase();
-    if (!q) return schools.slice(0, 8);
-    return schools.filter((s) => (s.name || '').toLowerCase().includes(q)).slice(0, 12);
-  }, [schools, schoolQuery]);
 
   const availableLevels = useMemo(() => {
     if (!schoolTrades.length || !form.trade) return EDUCATION_LEVELS;
@@ -177,10 +124,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
     setBusy(true);
     try {
       if (role === 'company') {
-        if (!logoFile) throw new Error('Company logo is required.');
         if (!registrationFile) throw new Error('Business registration certificate is required.');
         const [logo, certificate] = await Promise.all([
-          uploadRegisterFile(logoFile, 'logo'),
+          logoFile ? uploadRegisterFile(logoFile, 'logo') : Promise.resolve({ data: { id: null } }),
           uploadRegisterFile(registrationFile, 'company_registration'),
         ]);
         const user = await registerCompany({
@@ -197,7 +143,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
           contactPosition: form.contactPosition,
           businessRegistrationNumber: form.businessRegistrationNumber,
           supportedTrades: form.supportedTrades,
-          logoFileId: logo.data.id,
+          ...(logo.data.id ? { logoFileId: logo.data.id } : {}),
           registrationDocumentFileId: certificate.data.id,
         });
         navigate(user.home || '/company');
@@ -224,7 +170,6 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
           department: form.department,
           section: form.section,
           specialization: form.specialization,
-          academicYear: form.academicYear,
           studentIdDocumentFileId: idDoc.data.id,
         });
         navigate(user.home || '/student');
@@ -269,77 +214,21 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 <input type="email" required maxLength={254} autoComplete="email" inputMode="email" autoCapitalize="none" placeholder="you@student.rw" value={form.email} onChange={(e) => set('email', e.target.value)} />
               </div>
 
-              {/* Cascading location selector */}
-              <div className="field-row">
-                <div className="field">
-                  <label>Province</label>
-                  <select required value={form.provinceId} onChange={(e) => onProvinceChange(e.target.value)}>
-                    <option value="">Select province</option>
-                    {provinces.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="field">
-                  <label>District</label>
-                  <select required disabled={!form.provinceId} value={form.districtId} onChange={(e) => onDistrictChange(e.target.value)}>
-                    <option value="">Select district</option>
-                    {districts.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
               <div className="field">
                 <label>School</label>
-                <select required disabled={!form.provinceId} value={form.schoolId} onChange={(e) => {
-                  const school = schools.find((s) => s.id === e.target.value);
+                <select required value={form.schoolId} onChange={(e) => {
+                  const school = schools.find((item) => item.id === e.target.value);
                   if (school) onSchoolChange(school);
                 }}>
                   <option value="">Select your school</option>
-                  {schools.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.district ? ` · ${s.district}` : ''}
+                  {schools.map((school) => (
+                    <option key={school.id} value={school.id}>
+                      {school.name}{school.district ? ` · ${school.district}` : ''}
                     </option>
                   ))}
                 </select>
-                {form.schoolId && form.schoolCode && (
-                  <span className="ok-note">
-                    <CheckCircle2 size={14} /> {form.schoolCode}
-                    {codeStatus && codeStatus.schoolName ? ` · ${codeStatus.schoolName}` : ''}
-                  </span>
-                )}
-              </div>
-
-              <div className="field">
-                <label>School verification code</label>
-                <div className="inline-check">
-                  <input
-                    required
-                    placeholder="e.g. TVET-NOR-0001"
-                    value={form.schoolCode}
-                    onChange={(e) => {
-                      set('schoolCode', e.target.value.toUpperCase());
-                      setCodeStatus(null);
-                    }}
-                  />
-                  <button type="button" className="btn btn-outline-dark btn-sm" onClick={checkCode} disabled={codeChecking || form.schoolCode.trim().length < 4}>
-                    <Search size={14} /> {codeChecking ? 'Checking' : 'Verify'}
-                  </button>
-                </div>
-                {codeStatus && codeStatus.valid && (
-                  <span className="ok-note">
-                    <CheckCircle2 size={14} /> {codeStatus.schoolName} {codeStatus.district ? `· ${codeStatus.district}` : ''}
-                  </span>
-                )}
-                {codeStatus && !codeStatus.valid && <span className="field-error">That school code is not valid or is inactive.</span>}
-                <span className="field-hint">The school code is auto-generated (TVET-&lt;PROV&gt;-NNNN) and unique per school. You can also pick your school above.</span>
+                {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> School selected</span>}
+                {!schools.length && <span className="field-hint">School directory is loading or unavailable. Refresh and try again.</span>}
               </div>
 
               <div className="field-row">
@@ -383,26 +272,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 </div>
               </div>
 
-              <div className="field-row">
-                <div className="field">
-                  <label>Student registration / admission number</label>
-                  <input required maxLength={80} placeholder="e.g. 2024/CS/01234" value={form.admissionNumber} onChange={(e) => set('admissionNumber', e.target.value)} />
-                </div>
-                <div className="field">
-                  <label>Academic year</label>
-                  <input required maxLength={20} placeholder="e.g. Year 2" value={form.academicYear} onChange={(e) => set('academicYear', e.target.value)} />
-                </div>
-              </div>
-
-              <div className="field-row">
-                <div className="field">
-                  <label>Department (optional)</label>
-                  <input value={form.department} onChange={(e) => set('department', e.target.value)} />
-                </div>
-                <div className="field">
-                  <label>Section (optional)</label>
-                  <input value={form.section} onChange={(e) => set('section', e.target.value)} />
-                </div>
+              <div className="field">
+                <label>Student registration / admission number</label>
+                <input required maxLength={80} placeholder="e.g. 2024/CS/01234" value={form.admissionNumber} onChange={(e) => set('admissionNumber', e.target.value)} />
               </div>
 
               <FileDrop
@@ -435,7 +307,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   <input required minLength={2} maxLength={100} placeholder="e.g. 123456/RDB/2024" value={form.businessRegistrationNumber} onChange={(e) => set('businessRegistrationNumber', e.target.value)} />
                 </div>
                 <div className="field">
-                  <label>Sector</label>
+                  <label>Sector (optional)</label>
                   <select required value={form.sector} onChange={(e) => set('sector', e.target.value)}>
                     <option value="">Select sector</option>
                     <option>Information Technology</option>
@@ -451,7 +323,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 </div>
               </div>
               <div className="field">
-                <label>District</label>
+                <label>District (optional)</label>
                 <select value={form.district} onChange={(e) => set('district', e.target.value)}>
                   <option value="">Select district</option>
                   {districts.length > 0
@@ -468,12 +340,12 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 </select>
               </div>
               <div className="field">
-                <label>Physical address</label>
-                <input required minLength={3} maxLength={250} autoComplete="street-address" placeholder="Street, building, city" value={form.address} onChange={(e) => set('address', e.target.value)} />
+                <label>Physical address (optional)</label>
+                <input maxLength={250} autoComplete="street-address" placeholder="Street, building, city" value={form.address} onChange={(e) => set('address', e.target.value)} />
               </div>
               <div className="field">
-                <label>Company description</label>
-                <textarea required minLength={20} maxLength={2000} rows={3} placeholder="What does your company do?" value={form.description} onChange={(e) => set('description', e.target.value)} />
+                <label>Company description (optional)</label>
+                <textarea maxLength={2000} rows={3} placeholder="What does your company do?" value={form.description} onChange={(e) => set('description', e.target.value)} />
               </div>
               <div className="field">
                 <label>Trades you can host interns in</label>
@@ -493,15 +365,15 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
               </div>
               <div className="field-row">
                 <div className="field">
-                  <label>Contact person</label>
+                  <label>Contact person (optional)</label>
                   <input value={form.contactPerson} onChange={(e) => set('contactPerson', e.target.value)} />
                 </div>
                 <div className="field">
-                  <label>Contact position</label>
+                  <label>Contact position (optional)</label>
                   <input value={form.contactPosition} onChange={(e) => set('contactPosition', e.target.value)} />
                 </div>
               </div>
-              <FileDrop label="Company logo" hint="Upload a PNG or JPG logo" kind="logo" file={logoFile} onChange={setLogoFile} />
+              <FileDrop label="Company logo (optional)" hint="Upload a PNG or JPG logo if available" kind="logo" file={logoFile} onChange={setLogoFile} />
               <FileDrop
                 label="Business registration certificate"
                 hint="Upload the certificate as PDF, JPG or PNG"
