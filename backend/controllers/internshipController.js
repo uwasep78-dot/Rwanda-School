@@ -1,6 +1,7 @@
 ﻿const { body } = require("express-validator");
 const mongoose = require("mongoose");
 const Internship = require("../models/Internship");
+const District = require("../models/District");
 const CompanyProfile = require("../models/CompanyProfile");
 const StudentProfile = require("../models/StudentProfile");
 const User = require("../models/User");
@@ -153,7 +154,15 @@ const list = async (req, res, next) => {
   try {
     const filter = { status: "APPROVED" };
     if (req.query.sector) filter.sector = req.query.sector;
-    if (req.query.district) filter.district = req.query.district;
+    if (req.query.province) {
+      const provinceDistricts = await District.find({ provinceName: req.query.province, active: true })
+        .distinct("name");
+      filter.district = req.query.district
+        ? (provinceDistricts.includes(req.query.district) ? req.query.district : { $in: [] })
+        : { $in: provinceDistricts };
+    } else if (req.query.district) {
+      filter.district = req.query.district;
+    }
     if (req.query.trade) filter.trade = req.query.trade;
     if (req.query.company) filter.companyName = new RegExp(req.query.company, "i");
     if (req.query.q) {
@@ -193,7 +202,15 @@ const list = async (req, res, next) => {
     }
 
     const internships = await Internship.find(filter).sort({ createdAt: -1 }).limit(300);
-    res.json(internships.map(toResponse));
+    const districtNames = [...new Set(internships.map((item) => item.district).filter(Boolean))];
+    const districtDocs = districtNames.length
+      ? await District.find({ name: { $in: districtNames } }).select("name provinceName").lean()
+      : [];
+    const provinceByDistrict = new Map(districtDocs.map((item) => [item.name, item.provinceName]));
+    res.json(internships.map((item) => ({
+      ...toResponse(item),
+      province: provinceByDistrict.get(item.district) || null,
+    })));
   } catch (err) {
     next(err);
   }

@@ -33,7 +33,8 @@ function OppCard({ job, onApply, applied }) {
         <div className="opp-tags">
           {(job.trade || job.programme) && <span className="badge badge-blue">{job.trade || job.programme}</span>}
           {job.sector && <span className="badge badge-gray">{job.sector}</span>}
-          {job.district && <span className="badge badge-amber">{job.district}</span>}
+          {job.province && <span className="badge badge-amber">{job.province}</span>}
+          {job.district && <span className="badge badge-gray">{job.district}</span>}
           {job.minEducationLevel && <span className="badge badge-gray">{job.minEducationLevel}+</span>}
         </div>
       </div>
@@ -49,12 +50,14 @@ export default function OpportunitiesPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [sector, setSector] = useState('');
+  const [province, setProvince] = useState('');
   const [district, setDistrict] = useState('');
   const [company, setCompany] = useState('');
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sectors, setSectors] = useState([]);
   const [districts, setDistricts] = useState([]);
+  const [provinces, setProvinces] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [apps, setApps] = useState([]);
   const [applyModal, setApplyModal] = useState(null);
@@ -87,12 +90,14 @@ export default function OpportunitiesPage() {
         const allJobs = jobsResponse.data || [];
         setSectors(filterData.sectors || []);
         setDistricts(filterData.districts || []);
+        setProvinces(filterData.provinces || []);
         setCompanies([...new Set(allJobs.map((job) => job.companyName).filter(Boolean))].sort());
       })
       .catch(() => {
         if (alive) {
           setSectors([]);
           setDistricts([]);
+          setProvinces([]);
           setCompanies([]);
         }
       });
@@ -107,6 +112,7 @@ export default function OpportunitiesPage() {
         const params = {};
         if (q) params.q = q;
         if (sector) params.sector = sector;
+        if (province) params.province = province;
         if (district) params.district = district;
         if (company) params.company = company;
         const { data } = await internshipAPI.list(params);
@@ -118,7 +124,7 @@ export default function OpportunitiesPage() {
       }
     })();
     return () => { alive = false; };
-  }, [q, sector, district, company]);
+  }, [q, sector, province, district, company]);
 
   const appliedIds = useMemo(() => new Set(apps.map((a) => String(a.internshipId))), [apps]);
 
@@ -177,13 +183,19 @@ export default function OpportunitiesPage() {
       <section className="page-hero">
         <div className="container">
           <h1>Find Internships</h1>
-          <p>Browse {list.length} verified opportunities from approved companies in Rwanda.</p>
+          <p>Browse {loading ? '...' : list.length} verified opportunities from approved companies in Rwanda.</p>
           <div className="filter-bar">
             <input placeholder="Search by title, company or keyword" value={q} onChange={(e) => setQ(e.target.value)} />
             <select value={sector} onChange={(e) => setSector(e.target.value)}>
               <option value="">All sectors</option>
               {sectors.map((s) => (
                 <option key={s}>{s}</option>
+              ))}
+            </select>
+            <select value={province} onChange={(e) => { setProvince(e.target.value); setDistrict(''); }}>
+              <option value="">All provinces</option>
+              {provinces.map((p) => (
+                <option key={p.id || p.code || p.name} value={p.name}>{p.name}</option>
               ))}
             </select>
             <select value={district} onChange={(e) => setDistrict(e.target.value)}>
