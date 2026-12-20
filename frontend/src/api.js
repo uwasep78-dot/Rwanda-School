@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://rwanda-school-api.onrender.com/api' : 'http://localhost:8080/api')).replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://rwanda-school-api-2q1t.onrender.com/api' : 'http://localhost:8080/api')).replace(/\/$/, '');
 const FILE_BASE = API_URL.replace(/\/api\/?$/, '');
 export { FILE_BASE };
 
