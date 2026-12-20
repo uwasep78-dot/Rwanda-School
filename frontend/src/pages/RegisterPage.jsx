@@ -193,7 +193,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   <option value="">Select your school</option>
                   {filteredSchools.map((school) => (
                     <option key={school.id} value={school.id}>
-                      {school.name}{school.district ? ` · ${school.district}` : ''}
+                      {school.name}{school.district ? ` · ${school.district}` : ''}{school.provinceName ? ` · ${school.provinceName}` : ''}
                     </option>
                   ))}
                 </select>
