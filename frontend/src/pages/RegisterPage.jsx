@@ -38,6 +38,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const [form, setForm] = useState(EMPTY);
   const [trades, setTrades] = useState([]);
   const [schools, setSchools] = useState([]);
+  const [schoolSearch, setSchoolSearch] = useState('');
   const [schoolTrades, setSchoolTrades] = useState([]);
   const [studentIdFile, setStudentIdFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
@@ -60,7 +61,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
       try {
         const [t, schoolList] = await Promise.all([
           tradeAPI.list().catch(() => ({ data: [] })),
-          geoAPI.schools({}).catch(() => ({ data: [] })),
+          geoAPI.schools({ type: 'TVET', limit: 1000 }).catch(() => ({ data: [] })),
         ]);
         setTrades(t.data || []);
         setSchools(schoolList.data || []);
@@ -69,6 +70,14 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
       }
     })();
   }, []);
+
+  const filteredSchools = useMemo(() => {
+    const query = schoolSearch.trim().toLocaleLowerCase();
+    if (!query) return schools;
+    return schools.filter((school) => [school.name, school.district, school.provinceName, school.code]
+      .filter(Boolean)
+      .some((value) => String(value).toLocaleLowerCase().includes(query)));
+  }, [schools, schoolSearch]);
 
   const availableLevels = useMemo(() => {
     if (!schoolTrades.length || !form.trade) return EDUCATION_LEVELS;
@@ -174,20 +183,22 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
               </div>
 
               <div className="field">
-                <label>School</label>
+                <label htmlFor="student-school-search">Find your TVET institution</label>
+                <input id="student-school-search" type="search" value={schoolSearch} onChange={(e) => setSchoolSearch(e.target.value)} placeholder="Search by institution name, district, province or code" autoComplete="off" />
+                <span className="field-hint">{filteredSchools.length} matching institutions in the current directory.</span>
                 <select required value={form.schoolId} onChange={(e) => {
                   const school = schools.find((item) => item.id === e.target.value);
                   if (school) onSchoolChange(school);
                 }}>
                   <option value="">Select your school</option>
-                  {schools.map((school) => (
+                  {filteredSchools.map((school) => (
                     <option key={school.id} value={school.id}>
-                      {school.name}{school.district ? ` · ${school.district}` : ''}
+                      {school.name}{school.district ? ` · ${school.district}` : ''}{school.provinceName ? ` · ${school.provinceName}` : ''}
                     </option>
                   ))}
                 </select>
                 {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> School selected</span>}
-                {!schools.length && <span className="field-hint">School directory is loading or unavailable. Refresh and try again.</span>}
+                {!schools.length && <span className="field-hint">The TVET directory is loading or unavailable. Refresh and try again.</span>}\n                {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No matching school is in the current platform directory. The national directory import is still pending official source data; do not select a different school.</span>}
               </div>
 
               <div className="field-row">
