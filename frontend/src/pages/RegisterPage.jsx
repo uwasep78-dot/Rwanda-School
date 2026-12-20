@@ -38,6 +38,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const [form, setForm] = useState(EMPTY);
   const [trades, setTrades] = useState([]);
   const [schools, setSchools] = useState([]);
+  const [schoolSearch, setSchoolSearch] = useState('');
   const [schoolTrades, setSchoolTrades] = useState([]);
   const [studentIdFile, setStudentIdFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
@@ -69,6 +70,14 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
       }
     })();
   }, []);
+
+  const filteredSchools = useMemo(() => {
+    const query = schoolSearch.trim().toLocaleLowerCase();
+    if (!query) return schools;
+    return schools.filter((school) => [school.name, school.district, school.provinceName, school.code]
+      .filter(Boolean)
+      .some((value) => String(value).toLocaleLowerCase().includes(query)));
+  }, [schools, schoolSearch]);
 
   const availableLevels = useMemo(() => {
     if (!schoolTrades.length || !form.trade) return EDUCATION_LEVELS;
@@ -180,14 +189,14 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   if (school) onSchoolChange(school);
                 }}>
                   <option value="">Select your school</option>
-                  {schools.map((school) => (
+                  {filteredSchools.map((school) => (
                     <option key={school.id} value={school.id}>
                       {school.name}{school.district ? ` · ${school.district}` : ''}
                     </option>
                   ))}
                 </select>
                 {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> School selected</span>}
-                {!schools.length && <span className="field-hint">School directory is loading or unavailable. Refresh and try again.</span>}
+                {!schools.length && <span className="field-hint">School directory is loading or unavailable. Refresh and try again.</span>}\n                {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No matching school is in the current platform directory. The national directory import is still pending official source data; do not select a different school.</span>}
               </div>
 
               <div className="field-row">
