@@ -267,7 +267,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 </div>
                 <div className="field">
                   <label>Sector (optional)</label>
-                  <select required value={form.sector} onChange={(e) => set('sector', e.target.value)}>
+                  <select value={form.sector} onChange={(e) => set('sector', e.target.value)}>
                     <option value="">Select sector</option>
                     <option>Information Technology</option>
                     <option>Banking &amp; Finance</option>
