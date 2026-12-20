@@ -1,28 +1,32 @@
 require("dotenv").config();
 const { createApp } = require("./app");
 const connectDB = require("./config/db");
-const geoSeed = require("./scripts/seedGeo");
 const { ensureConfiguredAdmin } = require("./services/adminBootstrap");
 
 const app = createApp();
 const PORT = process.env.PORT || 8080;
 
 connectDB()
-  .then(async () => {
-    // Ensure the canonical Rwanda province, district, school and trade directory exists.
-    // These upserts are idempotent and keep student registration selectors populated.
-    const provinces = await geoSeed.seedProvinces();
-    const districts = await geoSeed.seedDistricts(provinces.ids);
-    const trades = await geoSeed.seedTrades();
-    const schools = await geoSeed.seedSchools(provinces.ids, districts.ids, trades.ids);
-    const admin = await ensureConfiguredAdmin();
-    console.log("Geo directory ready:", JSON.stringify({ provinces: provinces.total, districts: districts.total, trades: trades.total, schools }));
-    console.log("Admin bootstrap status:", admin.status);
-    app.listen(PORT, () => {
+  .then(() => {
+    // Listen as soon as the database connection is ready. Seeding the geo directory
+    // during every web-service boot can race when Render starts multiple instances.
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server running on port ${PORT}`);
+
+      // Admin bootstrap is optional and must not prevent the API from serving requests.
+      ensureConfiguredAdmin()
+        .then((admin) => {
+          console.log("Admin bootstrap status:", admin.status);
+        })
+        .catch((err) => {
+          console.error("Admin bootstrap failed:", err.stack || err.message);
+        });
     });
   })
-  .catch(() => {
-    console.error("Server startup aborted because MongoDB is unavailable.");
+  .catch((err) => {
+    console.error(
+      "MongoDB connection failed; API not started:",
+      err.stack || err.message
+    );
     process.exit(1);
   });
