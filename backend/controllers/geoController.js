@@ -13,6 +13,7 @@ function schoolDoc(s) {
     code: s.code,
     officialIdentifier: s.officialIdentifier || null,
     institutionType: s.institutionType || "TVET",
+    directoryType: s.directoryType || null,
     directorySource: s.directorySource || null,
     directorySourceUrl: s.directorySourceUrl || null,
     directoryLastVerifiedAt: s.directoryLastVerifiedAt || null,
