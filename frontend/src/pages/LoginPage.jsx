@@ -73,7 +73,14 @@ export default function LoginPage() {
       const user = await login(form.email.trim(), form.password);
       navigate(user.home || '/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'We could not sign you in. Check your email and password, then try again.');
+      const serverMessage = err.response?.data?.message;
+      const networkFailure = !err.response && err.request;
+      setError(
+        serverMessage ||
+        (networkFailure
+          ? 'The sign-in service did not respond. Please wait a moment and try again.'
+          : 'We could not complete sign-in. Please try again.')
+      );
     } finally {
       setBusy(false);
     }
