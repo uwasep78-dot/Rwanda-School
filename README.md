@@ -1,78 +1,95 @@
-# InternConnect Rwanda
+# Rwanda School
 
-A separated React + Spring Boot + MongoDB full-stack application.
-
-> This release is a runnable MVP foundation. It implements student registration/login,
-> JWT security, student profile retrieval, internship listing/creation, and student
-> applications. Advanced workflows listed in `docs/ROADMAP.md` are deliberately
-> separated for subsequent implementation; they are not represented as completed.
+Rwanda School is a React + Vite frontend with a Node.js + Express API and MongoDB.
 
 ## Technology
-- Frontend: React 18, JavaScript, Vite, React Router, Axios, Lucide React
-- Backend: Java 17, Spring Boot 3.4, Spring Security, Spring Data MongoDB, JWT
-- Database: MongoDB
-- Local orchestration: Docker Compose
+
+- Frontend: React 18, Vite, React Router, Axios, Firebase SDK
+- Backend: Node.js 22, Express, Mongoose, JWT, Socket.IO
+- Database: MongoDB (MongoDB Atlas for hosted deployments)
+- Frontend hosting: Firebase Hosting
+- API hosting: Render
 
 ## Requirements
-- Java 17+
-- Maven 3.9+
-- Node.js 20+
-- Docker Desktop (recommended) or MongoDB 7+
 
-## 1. Start MongoDB
-From the project root:
-```bash
-docker compose up -d mongodb
-```
-Or run MongoDB locally at `mongodb://localhost:27017`.
+- Node.js 22+
+- npm
+- MongoDB locally, or a MongoDB Atlas database
+- Firebase CLI for Firebase Hosting deployment
 
-## 2. Start the backend
+## Local development
+
+Start the API:
+
 ```bash
 cd backend
-mvn spring-boot:run
+npm install
+npm start
 ```
-API: http://localhost:8080/api
-Health check: http://localhost:8080/api/health
 
-## 3. Start the frontend
-Open a second terminal:
+The API listens on `http://localhost:8080` by default. Health check: `http://localhost:8080/api/health`.
+
+In another terminal, start the frontend:
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Web app: http://localhost:5173
+
+Vite serves the frontend at the local URL printed in the terminal (normally `http://localhost:5173`).
 
 ## Environment variables
-Backend:
-- `MONGODB_URI` defaults to `mongodb://localhost:27017/internconnect_rwanda`
-- `JWT_SECRET` must be a long random secret (at least 32 bytes for HS256)
-- `JWT_EXPIRATION_MS` defaults to `86400000`
+
+Backend (set in Render or `backend/.env` for local development):
+
+- `MONGODB_URI`: MongoDB connection string.
+- `JWT_SECRET`: long, random secret; keep it private.
+- `JWT_EXPIRATION_MS`: token lifetime in milliseconds.
+- `CLIENT_ORIGIN`: one permitted browser origin.
+- `CLIENT_ORIGINS`: optional comma-separated list of additional permitted browser origins.
 
 Frontend:
-- `VITE_API_URL` defaults to `http://localhost:8080/api`
 
-For local development, defaults are provided. For production, configure secrets
-outside source control, HTTPS, email verification, password recovery, rate limiting,
-backups, monitoring and secure document storage.
+- `VITE_API_URL`: API base URL, including the `/api` suffix. The current Render API URL is `https://rwanda-school-api-2q1t.onrender.com/api`.
 
-## Implemented API
-- `GET /api/health` — public health check
-- `POST /api/auth/register/student` — public student registration
-- `POST /api/auth/login` — login, returns JWT
-- `GET /api/users/me` — authenticated profile
-- `GET /api/internships` — list published internships
-- `GET /api/internships/{id}` — internship detail
-- `POST /api/internships` — COMPANY_SUPERVISOR only (requires approved company and active subscription in full business workflow; this MVP endpoint currently requires role authentication only)
-- `POST /api/internships/{id}/applications` — STUDENT only
-- `GET /api/applications/mine` — STUDENT only
+Never commit real database credentials or JWT secrets.
 
-## Roles
-`STUDENT`, `COMPANY_SUPERVISOR`, `PLATFORM_ADMIN`, `ADMIN`.
+## Deploy the API to Render
 
-No public endpoint creates administrator accounts. A secure initial admin bootstrap
-process must be implemented for a real deployment.
+The repository includes `render.yaml` for a Node.js web service rooted at `backend`. The service uses:
 
-## Project organization
-See `docs/ARCHITECTURE.md` and `docs/ROADMAP.md` for module boundaries and the
-remaining business workflows.
+- Build command: `npm ci`
+- Start command: `npm start`
+- Health check: `/api/health`
+
+Set `MONGODB_URI` and `JWT_SECRET` in the Render service environment. Set `CLIENT_ORIGIN` to the Firebase Hosting domain, or use `CLIENT_ORIGINS` for multiple domains (comma-separated). Keep any existing frontend origin that still needs API access.
+
+## Deploy the frontend to Firebase Hosting
+
+The repository's `.firebaserc` selects the Firebase project already configured by the frontend source: `rwanda-interconnect`. Confirm that this is the intended Firebase project before deploying.
+
+1. Install the Firebase CLI and sign in:
+
+   ```bash
+   npm install -g firebase-tools
+   firebase login
+   ```
+
+2. From the repository root, deploy Hosting:
+
+   ```bash
+   firebase deploy --only hosting
+   ```
+
+The `firebase.json` predeploy hook installs frontend dependencies and runs the Vite production build. Hosting publishes `frontend/dist` and rewrites application routes to `index.html`.
+
+The Firebase project’s default domains are `https://rwanda-interconnect.web.app` and `https://rwanda-interconnect.firebaseapp.com`; add a custom domain to `CLIENT_ORIGINS` in Render if you use one.
+
+## Existing Render frontend
+
+A Render static site named `rwanda-school-frontend` is already configured for this repository. These Firebase files do not delete or disable it. You can keep it as a fallback until Firebase Hosting is verified.
+
+## API overview
+
+The API exposes authentication, profiles, internships, applications, companies, trades, schools, messaging, notifications, uploads, verification, and administration routes under `/api`.
