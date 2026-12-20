@@ -65,6 +65,16 @@ The repository includes `render.yaml` for a Node.js web service rooted at `backe
 
 Set `MONGODB_URI` and `JWT_SECRET` in the Render service environment. Set `CLIENT_ORIGIN` to the Firebase Hosting domain, or use `CLIENT_ORIGINS` for multiple domains (comma-separated). Keep any existing frontend origin that still needs API access.
 
+The API connects to MongoDB before opening its HTTP port. The geographic directory is **not** re-seeded on every web-service start, because multiple Render instances starting together can race while writing the same records. To initialize or refresh the directory deliberately, run this one-time command from the Render Shell (working directory `backend`):
+
+```bash
+npm run db:geo
+```
+
+The seed script uses upserts for the province and district directory and can be run again when needed. Do not add this command to the web-service start command.
+
+Admin bootstrap is optional and runs after the API begins listening. Configure `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_PHONE` as private Render environment variables if you want the service to create or reconcile a platform admin account. Never put their values in source control or share them in chat.
+
 ## Deploy the frontend to Firebase Hosting
 
 The repository's `.firebaserc` selects the Firebase project already configured by the frontend source: `rwanda-interconnect`. Confirm that this is the intended Firebase project before deploying.
