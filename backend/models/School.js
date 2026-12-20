@@ -17,6 +17,7 @@ const schoolSchema = new mongoose.Schema(
     officialIdentifier: { type: String, trim: true, sparse: true },
     directoryKey: { type: String, trim: true, unique: true, sparse: true },
     institutionType: { type: String, enum: ["TVET", "GENERAL", "HLI", "OTHER"], default: "TVET", index: true },
+    directoryType: { type: String, enum: ["TSS", "VTC", "POLYTECHNIC", "OTHER"] },
     directorySource: { type: String, trim: true },
     directorySourceUrl: { type: String, trim: true },
     directoryLastVerifiedAt: { type: Date },
