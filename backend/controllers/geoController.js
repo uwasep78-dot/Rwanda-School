@@ -88,17 +88,23 @@ const levels = async (req, res, next) => {
 
 const filters = async (req, res, next) => {
   try {
-    const [companySectors, internshipSectors, internshipDistricts, districtDocs] = await Promise.all([
+    const [companySectors, internshipSectors, internshipDistricts, districtDocs, provinceDocs] = await Promise.all([
       CompanyProfile.distinct("sector", { verificationStatus: "APPROVED" }),
       Internship.distinct("sector", { status: "APPROVED" }),
       Internship.distinct("district", { status: "APPROVED" }),
-      District.find({ active: true }).select("name").lean(),
+      District.find({ active: true }).select("name provinceName").lean(),
+      Province.find({ active: true }).select("name code order").sort({ order: 1, name: 1 }).lean(),
     ]);
     const sectors = [...new Set([...companySectors, ...internshipSectors]
       .map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const districts = [...new Set([...districtDocs.map((d) => d.name), ...internshipDistricts]
       .map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-    res.json({ sectors, districts });
+    const provinces = provinceDocs.map((province) => ({
+      id: province._id.toString(),
+      name: province.name,
+      code: province.code,
+    }));
+    res.json({ sectors, districts, provinces });
   } catch (err) {
     next(err);
   }
