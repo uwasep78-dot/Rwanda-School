@@ -36,7 +36,7 @@ const registerValidation = [
   body("districtId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid district selection"),
   body("photoFileId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid photo upload"),
   body("studentIdDocumentFileId").isMongoId().withMessage("A valid student ID document upload is required"),
-  body("academicYear").trim().isLength({ min: 4, max: 20 }).withMessage("Academic year must be 4-20 characters"),
+  body("academicYear").optional({ checkFalsy: true }).trim().isLength({ min: 4, max: 20 }).withMessage("Academic year must be 4-20 characters"),
 ];
 
 const companyRegisterValidation = [
@@ -44,10 +44,10 @@ const companyRegisterValidation = [
   body("email").trim().isEmail().withMessage("A valid email address is required").isLength({ max: 254 }).normalizeEmail(),
   body("phone").trim().matches(/^\+?[0-9()\s-]{7,20}$/).withMessage("Enter a valid phone number (7-20 characters)"),
   body("password").isString().isLength({ min: 8, max: 72 }).withMessage("Password must be 8-72 characters"),
-  body("address").trim().isLength({ min: 3, max: 250 }).withMessage("Address must be 3-250 characters"),
-  body("description").trim().isLength({ min: 20, max: 2000 }).withMessage("Company description must be 20-2000 characters"),
+  body("address").optional({ checkFalsy: true }).trim().isLength({ min: 3, max: 250 }).withMessage("Address must be 3-250 characters"),
+  body("description").optional({ checkFalsy: true }).trim().isLength({ min: 20, max: 2000 }).withMessage("Company description must be 20-2000 characters"),
   body("businessRegistrationNumber").trim().isLength({ min: 2, max: 100 }).withMessage("Business registration number must be 2-100 characters"),
-  body("logoFileId").isMongoId().withMessage("A valid company logo upload is required"),
+  body("logoFileId").optional({ nullable: true, checkFalsy: true }).isMongoId().withMessage("Invalid company logo upload"),
   body("registrationDocumentFileId").isMongoId().withMessage("A valid registration certificate upload is required"),
 ];
 
@@ -254,7 +254,7 @@ const registerCompany = async (req, res, next) => {
       return res.status(409).json({ message: "Phone number is already registered" });
     }
 
-    const logo = await assertOwnedFile(logoFileId, req.user ? req.user.id : null, "logo");
+    const logo = logoFileId ? await assertOwnedFile(logoFileId, req.user ? req.user.id : null, "logo") : null;
     const certificate = await assertOwnedFile(registrationDocumentFileId, req.user ? req.user.id : null, "company_registration");
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -274,8 +274,8 @@ const registerCompany = async (req, res, next) => {
       contactPosition,
       businessRegistrationNumber,
       supportedTrades: Array.isArray(supportedTrades) ? supportedTrades : [],
-      logoFileId: logo._id,
-      logoUrl: require("../services/fileService").fileUrl(logo),
+      logoFileId: logo ? logo._id : undefined,
+      logoUrl: logo ? require("../services/fileService").fileUrl(logo) : null,
       registrationDocumentFileId: certificate._id,
       verificationStatus: "PENDING_VERIFICATION",
     });
@@ -283,7 +283,7 @@ const registerCompany = async (req, res, next) => {
     await CompanyVerification.create({
       companyId: profile._id,
       userId: user._id,
-      logoFileId: logo._id,
+      logoFileId: logo ? logo._id : undefined,
       registrationDocumentFileId: certificate._id,
       status: "PENDING",
       submittedAt: new Date(),
