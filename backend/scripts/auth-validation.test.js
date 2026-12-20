@@ -23,9 +23,8 @@ async function main() {
     educationLevel: "Level 3",
     trade: "Software Development",
     studentIdDocumentFileId: "507f1f77bcf86cd799439011",
-    academicYear: "Year 2",
   };
-  assert.deepEqual(await validate(registerValidation, student), [], "valid student registration passes");
+  assert.deepEqual(await validate(registerValidation, student), [], "minimal student registration passes without academic year or location duplication");
   assert.ok((await validate(registerValidation, { ...student, phone: "call-me" })).length > 0, "invalid student phone is rejected");
   assert.ok((await validate(registerValidation, { ...student, studentIdDocumentFileId: "not-an-id" })).length > 0, "invalid student document id is rejected");
 
@@ -34,14 +33,11 @@ async function main() {
     email: "hr@example.rw",
     phone: "+250788123456",
     password: "a-strong-passphrase",
-    address: "KG 7 Ave, Kigali",
-    description: "A technology company supporting local businesses.",
     businessRegistrationNumber: "123456/RDB/2024",
-    logoFileId: "507f1f77bcf86cd799439011",
     registrationDocumentFileId: "507f1f77bcf86cd799439012",
   };
-  assert.deepEqual(await validate(companyRegisterValidation, company), [], "valid company registration passes");
-  assert.ok((await validate(companyRegisterValidation, { ...company, description: "short" })).length > 0, "short company description is rejected");
+  assert.deepEqual(await validate(companyRegisterValidation, company), [], "minimal company registration passes without optional logo, address, or description");
+  assert.ok((await validate(companyRegisterValidation, { ...company, businessRegistrationNumber: "" })).length > 0, "company registration number remains required");
 
   assert.deepEqual(await validate(loginValidation, { email: "person@example.rw", password: "password" }), [], "valid login passes");
   assert.ok((await validate(loginValidation, { email: "not-an-email", password: "password" })).length > 0, "invalid login email is rejected");
