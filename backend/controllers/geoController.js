@@ -11,6 +11,11 @@ function schoolDoc(s) {
     id: s._id.toString(),
     name: s.name,
     code: s.code,
+    officialIdentifier: s.officialIdentifier || null,
+    institutionType: s.institutionType || "TVET",
+    directorySource: s.directorySource || null,
+    directorySourceUrl: s.directorySourceUrl || null,
+    directoryLastVerifiedAt: s.directoryLastVerifiedAt || null,
     provinceId: s.provinceId ? s.provinceId.toString() : null,
     provinceName: s.provinceName || null,
     districtId: s.districtId ? s.districtId.toString() : null,
@@ -60,8 +65,19 @@ const schools = async (req, res, next) => {
     const filter = { active: true };
     if (req.query.provinceId) filter.provinceId = req.query.provinceId;
     if (req.query.districtId) filter.districtId = req.query.districtId;
-    if (req.query.q) filter.name = new RegExp(req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    const list = await School.find(filter).sort({ name: 1 }).limit(500).lean();
+    if (req.query.type === "TVET") {
+      filter.$or = [{ institutionType: "TVET" }, { institutionType: { $exists: false } }];
+    }
+    if (req.query.q) {
+      const escaped = req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const query = new RegExp(escaped, "i");
+      const search = { $or: [{ name: query }, { district: query }, { provinceName: query }, { code: query }, { officialIdentifier: query }] };
+      if (filter.$or) { filter.$and = [{ $or: filter.$or }, search]; delete filter.$or; }
+      else Object.assign(filter, search);
+    }
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 1000) : 1000;
+    const list = await School.find(filter).sort({ name: 1 }).limit(limit).lean();
     res.json(list.map(schoolDoc));
   } catch (err) {
     next(err);
