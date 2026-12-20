@@ -559,3 +559,7 @@ td{padding:14px 12px}
  .panel{padding:16px;border-radius:13px}
 }
 @media(prefers-reduced-motion:reduce){.dash-card,.panel,.btn{transition:none}}
+
+.sidebar-caption{margin:0 10px 25px;padding:0 0 17px;border-bottom:1px solid rgba(255,255,255,.12);color:#8fa5c6;font-size:9px;font-weight:800;letter-spacing:1.8px}
+.dash-topbar-heading{display:grid;gap:2px}
+.dash-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.7px;color:#8a9ab1}
