@@ -34,6 +34,7 @@ export default function HomePage(){
             <div className="hero-actions">
               <Link to="/register" className="btn btn-blue">Join as a Student <ArrowRight size={17}/></Link>
               <Link to="/register/company" className="btn btn-outline">Register as a Company <ArrowRight size={17}/></Link>
+              <Link to="/opportunities" className="hero-browse">Explore internships <ArrowRight size={16}/></Link>
             </div>
             <div className="hero-stats">
               {heroStats.map(s=>(
@@ -65,6 +66,36 @@ export default function HomePage(){
                 <h3>{f.title}</h3><p>{f.text}</p>
               </article>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="section audience-section" id="companies">
+        <div className="container">
+          <div className="section-head">
+            <span className="kicker">One platform, two pathways</span>
+            <h2>Find the right next step</h2>
+            <p>Whether you are building your experience or looking for emerging talent, start here.</p>
+          </div>
+          <div className="audience-grid">
+            <article className="audience-card audience-student">
+              <span className="audience-icon"><GraduationCap size={24}/></span>
+              <div>
+                <span className="audience-label">For students</span>
+                <h3>Turn what you learn into real experience.</h3>
+                <p>Build your profile, discover placements that match your skills and follow your applications in one place.</p>
+                <Link to="/register" className="audience-link">Create a student profile <ArrowRight size={16}/></Link>
+              </div>
+            </article>
+            <article className="audience-card audience-company">
+              <span className="audience-icon"><Building2 size={24}/></span>
+              <div>
+                <span className="audience-label">For companies</span>
+                <h3>Connect with Rwanda’s next generation of talent.</h3>
+                <p>Present your organization, publish internship opportunities and manage applications through one platform.</p>
+                <Link to="/register/company" className="audience-link">Register your company <ArrowRight size={16}/></Link>
+              </div>
+            </article>
           </div>
         </div>
       </section>
