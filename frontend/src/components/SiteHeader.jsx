@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { GraduationCap, LogOut, Menu, X } from 'lucide-react';
+import { Globe2, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Logo() {
   return (
     <span className="brand">
-      <span className="brand-mark"><GraduationCap size={24} /></span>
-      <span>InternConnect<small>RWANDA</small></span>
+      <span className="brand-mark brand-globe"><Globe2 size={25} strokeWidth={2.2} /></span>
+      <span>Interconnect<small>RWANDA</small></span>
     </span>
   );
 }
