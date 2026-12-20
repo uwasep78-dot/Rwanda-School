@@ -61,7 +61,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
       try {
         const [t, schoolList] = await Promise.all([
           tradeAPI.list().catch(() => ({ data: [] })),
-          geoAPI.schools({}).catch(() => ({ data: [] })),
+          geoAPI.schools({ type: 'TVET', limit: 1000 }).catch(() => ({ data: [] })),
         ]);
         setTrades(t.data || []);
         setSchools(schoolList.data || []);
@@ -183,7 +183,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
               </div>
 
               <div className="field">
-                <label>School</label>
+                <label htmlFor="student-school-search">Find your TVET institution</label>
+                <input id="student-school-search" type="search" value={schoolSearch} onChange={(e) => setSchoolSearch(e.target.value)} placeholder="Search by institution name, district, province or code" autoComplete="off" />
+                <span className="field-hint">{filteredSchools.length} matching institutions in the current directory.</span>
                 <select required value={form.schoolId} onChange={(e) => {
                   const school = schools.find((item) => item.id === e.target.value);
                   if (school) onSchoolChange(school);
@@ -196,7 +198,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   ))}
                 </select>
                 {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> School selected</span>}
-                {!schools.length && <span className="field-hint">School directory is loading or unavailable. Refresh and try again.</span>}\n                {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No matching school is in the current platform directory. The national directory import is still pending official source data; do not select a different school.</span>}
+                {!schools.length && <span className="field-hint">The TVET directory is loading or unavailable. Refresh and try again.</span>}\n                {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No matching school is in the current platform directory. The national directory import is still pending official source data; do not select a different school.</span>}
               </div>
 
               <div className="field-row">
