@@ -116,35 +116,97 @@ export function NotificationsButton() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [permission, setPermission] = useState(
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
+  );
   const ref = useRef(null);
+  const latestId = useRef(null);
+  const firstPoll = useRef(true);
+
+  const pollNotifications = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data } = await notificationAPI.list({ limit: 5 });
+      setUnread(data.unread || 0);
+      const latest = data.items?.[0];
+      const latestKey = latest ? String(latest.id || latest._id) : null;
+
+      if (firstPoll.current) {
+        latestId.current = latestKey;
+        firstPoll.current = false;
+        return;
+      }
+
+      if (latestKey && latestId.current && latestKey !== latestId.current &&
+          document.visibilityState === 'hidden' && 'Notification' in window &&
+          Notification.permission === 'granted') {
+        const notice = new Notification(latest.title || 'Interconnect Rwanda', {
+          body: latest.message || 'You have a new update.',
+          tag: latestKey,
+          icon: '/interconnect-mark.svg',
+          badge: '/interconnect-mark.svg',
+        });
+        notice.onclick = () => {
+          window.focus();
+          notice.close();
+        };
+      }
+      latestId.current = latestKey;
+    } catch {
+      // Keep the dashboard usable if the notification service is temporarily unavailable.
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!user) return undefined;
-    let alive = true;
-    notificationAPI
-      .list({ limit: 1 })
-      .then(({ data }) => {
-        if (alive) setUnread(data.unread || 0);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
+    firstPoll.current = true;
+    pollNotifications();
+    const timer = window.setInterval(pollNotifications, 30000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') pollNotifications();
     };
-  }, [user, open]);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [user, pollNotifications]);
+
+  async function enableDesktopAlerts() {
+    if (!('Notification' in window)) {
+      setPermission('unsupported');
+      return;
+    }
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result === 'granted') pollNotifications();
+  }
 
   return (
     <div className="notif-wrap" ref={ref}>
-      <button className="icon-btn" title="Notifications" onClick={() => setOpen((v) => !v)}>
+      <button className="icon-btn" title="Notifications" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <Bell size={19} />
         {unread > 0 && <span className="notif-dot">{unread > 9 ? '9+' : unread}</span>}
       </button>
       {open && (
         <div className="notif-popover panel">
           <div className="panel-head">
-            <h3>Notifications</h3>
-            <button className="icon-btn" onClick={() => setOpen(false)}>
-              <X size={16} />
-            </button>
+            <div>
+              <h3>Notifications</h3>
+              <span className="notif-permission-note">
+                {permission === 'granted' ? 'Desktop alerts enabled' :
+                  permission === 'denied' ? 'Alerts blocked in browser settings' :
+                    permission === 'unsupported' ? 'Desktop alerts unavailable in this browser' : 'Get alerts while this app is open in the background'}
+              </span>
+            </div>
+            <div className="notif-head-actions">
+              {permission === 'default' && (
+                <button className="btn btn-outline-dark btn-sm" onClick={enableDesktopAlerts}>Enable alerts</button>
+              )}
+              <button className="icon-btn" aria-label="Close notifications" onClick={() => setOpen(false)}>
+                <X size={16} />
+              </button>
+            </div>
           </div>
           <div className="notif-popover-body">
             <NotificationList compact />
