@@ -14,6 +14,12 @@ const schoolSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     code: { type: String, required: true, unique: true, uppercase: true, trim: true, minlength: 4, maxlength: 20 },
+    officialIdentifier: { type: String, trim: true, sparse: true },
+    directoryKey: { type: String, trim: true, unique: true, sparse: true },
+    institutionType: { type: String, enum: ["TVET", "GENERAL", "HLI", "OTHER"], default: "TVET", index: true },
+    directorySource: { type: String, trim: true },
+    directorySourceUrl: { type: String, trim: true },
+    directoryLastVerifiedAt: { type: Date },
     provinceId: { type: mongoose.Schema.Types.ObjectId, ref: "Province", index: true },
     provinceName: { type: String, trim: true },
     districtId: { type: mongoose.Schema.Types.ObjectId, ref: "District", index: true },
