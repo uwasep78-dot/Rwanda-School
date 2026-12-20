@@ -41,7 +41,7 @@ function createApp() {
           "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           "font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
           "script-src": ["'self'"],
-          "connect-src": ["'self'", "https://rwanda-school-api-2q1t.onrender.com"],
+          "connect-src": ["'self'", "https://rwanda-school-api.onrender.com"],
           "frame-src": ["'self'", "blob:"],
           "object-src": ["'self'", "blob:"],
         },
