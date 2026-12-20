@@ -39,7 +39,6 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const [trades, setTrades] = useState([]);
   const [schools, setSchools] = useState([]);
   const [schoolTrades, setSchoolTrades] = useState([]);
-  const [codeStatus, setCodeStatus] = useState(null);
   const [studentIdFile, setStudentIdFile] = useState(null);
   const [logoFile, setLogoFile] = useState(null);
   const [registrationFile, setRegistrationFile] = useState(null);
@@ -51,7 +50,6 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   function onSchoolChange(school) {
     setForm((f) => ({ ...f, schoolId: school.id, schoolCode: school.code, provinceId: school.provinceId || '', districtId: school.districtId || '', tradeId: '', trade: '' }));
     setSchoolTrades(school.trades || []);
-    setCodeStatus({ valid: true, schoolId: school.id, schoolName: school.name, province: school.provinceName, district: school.district, trades: school.trades });
   }
   function onTradeChange(trade) {
     setForm((f) => ({ ...f, tradeId: trade.tradeId || '', trade: trade.name }));
@@ -290,17 +288,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 <label>District (optional)</label>
                 <select value={form.district} onChange={(e) => set('district', e.target.value)}>
                   <option value="">Select district</option>
-                  {districts.length > 0
-                    ? districts.map((d) => (
-                        <option key={d.id} value={d.name}>
-                          {d.name}
-                        </option>
-                      ))
-                    : ['Gasabo', 'Kicukiro', 'Nyarugenge', 'Musanze', 'Rubavu', 'Rusizi', 'Huye', 'Bugesera', 'Rwamagana', 'Ngoma', 'Kayonza', 'Gatsibo', 'Nyagatare', 'Gicumbi', 'Rulindo', 'Gakenke', 'Burera', 'Ngororero', 'Karongi', 'Nyamasheke', 'Rutsiro', 'Nyanza', 'Gisagara', 'Nyaruguru', 'Kamonyi', 'Muhanga', 'Ruhango', 'Kirehe'].map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
+                  {['Gasabo', 'Kicukiro', 'Nyarugenge', 'Musanze', 'Rubavu', 'Rusizi', 'Huye', 'Bugesera', 'Rwamagana', 'Ngoma', 'Kayonza', 'Gatsibo', 'Nyagatare', 'Gicumbi', 'Rulindo', 'Gakenke', 'Burera', 'Ngororero', 'Karongi', 'Nyamasheke', 'Rutsiro', 'Nyanza', 'Gisagara', 'Nyaruguru', 'Kamonyi', 'Muhanga', 'Ruhango', 'Kirehe'].map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
                 </select>
               </div>
               <div className="field">
