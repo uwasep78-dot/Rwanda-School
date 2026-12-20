@@ -52,9 +52,18 @@ function createApp() {
   app.use(express.json({ limit: "2mb" }));
   app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
+  const configuredOrigins = [
+    process.env.CLIENT_ORIGIN,
+    ...(process.env.CLIENT_ORIGINS || "").split(","),
+  ]
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   const allowedOrigins = new Set([
     "https://rwanda-school.netlify.app",
-    ...(process.env.CLIENT_ORIGIN ? [process.env.CLIENT_ORIGIN] : []),
+    "https://rwanda-interconnect.web.app",
+    "https://rwanda-interconnect.firebaseapp.com",
+    ...configuredOrigins,
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:3000",
@@ -110,7 +119,7 @@ function createApp() {
   app.use("/api/companies", companyRoutes);
   app.use("/api/trades", tradeRoutes);
   app.use("/api/schools", schoolRoutes);
-app.use("/api/geo", geoRoutes);
+  app.use("/api/geo", geoRoutes);
   app.use("/api/verifications", verificationRoutes);
   app.use("/api/notifications", notificationRoutes);
   app.use("/api/ai", aiRoutes);
