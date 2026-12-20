@@ -6,9 +6,9 @@
  *  - MINEDUC/WDA "List of Accredited and Re-Acredited TVET Schools" (mineduc.gov.rw)
  *  - Rwanda Polytechnic constituent colleges (rp.ac.rw)
  *
- * The dataset is intentionally expandable: add a school object to SCHOOLS and the
- * seed script upserts it by its unique `code`. Never invent codes; each code is
- * derived from the district so it stays unique and human-readable.
+ * This curated seed catalogue is not the complete national register. Existing
+ * `code` values are Interconnect internal identifiers, not government-issued
+ * school identifiers. Official identifiers belong in `officialIdentifier`.
  */
 
 const PROVINCES = [
