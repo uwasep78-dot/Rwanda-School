@@ -329,11 +329,20 @@ const login = async (req, res, next) => {
     const { email, password } = req.body;
     const normalizedEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
-    if (!user || !user.enabled) return res.status(401).json({ message: "Invalid email or password" });
+    if (!user || !user.enabled) {
+      console.info("[auth.login] outcome=account_unavailable");
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
     const match = await bcrypt.compare(password, user.passwordHash);
-    if (!match) return res.status(401).json({ message: "Invalid email or password" });
-    res.json({ token: tokenFor(user), user: userPayload(user) });
+    if (!match) {
+      console.info("[auth.login] outcome=password_mismatch");
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+    const token = tokenFor(user);
+    console.info("[auth.login] outcome=success");
+    return res.json({ token, user: userPayload(user) });
   } catch (err) {
+    console.error("[auth.login] outcome=server_error", err?.name || "Error");
     next(err);
   }
 };
