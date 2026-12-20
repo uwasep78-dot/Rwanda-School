@@ -563,3 +563,17 @@ td{padding:14px 12px}
 .sidebar-caption{margin:0 10px 25px;padding:0 0 17px;border-bottom:1px solid rgba(255,255,255,.12);color:#8fa5c6;font-size:9px;font-weight:800;letter-spacing:1.8px}
 .dash-topbar-heading{display:grid;gap:2px}
 .dash-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.7px;color:#8a9ab1}
+
+
+/* Interconnect Rwanda identity and background notification controls */
+.brand{gap:11px;letter-spacing:-.35px}
+.brand-mark.brand-globe{background:linear-gradient(145deg,#2479e8 0%,#102b51 100%);box-shadow:0 5px 13px rgba(29,111,224,.2)}
+.brand-globe svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
+.notif-head-actions{display:flex;align-items:center;gap:6px}
+.notif-permission-note{display:block;margin-top:4px;color:var(--muted);font-size:10.5px;line-height:1.45;font-weight:500}
+.notif-popover .panel-head{align-items:flex-start}
+@media(max-width:640px){
+  .brand{font-size:17px}
+  .brand-mark.brand-globe{width:40px;height:40px}
+  .notif-head-actions .btn{padding:7px 9px;font-size:11px}
+}
