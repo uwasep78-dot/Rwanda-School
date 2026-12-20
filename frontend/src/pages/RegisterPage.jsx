@@ -14,18 +14,12 @@ const EMPTY = {
   phone: '',
   password: '',
   confirm: '',
-  provinceId: '',
-  districtId: '',
   schoolId: '',
   schoolCode: '',
   admissionNumber: '',
   educationLevel: 'Level 3',
   tradeId: '',
   trade: '',
-  department: '',
-  section: '',
-  specialization: '',
-  academicYear: '',
   companyName: '',
   sector: '',
   district: '',
@@ -84,36 +78,6 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
     const levels = match && match.levels && match.levels.length ? match.levels : EDUCATION_LEVELS;
     return levels;
   }, [schoolTrades, form.trade, form.tradeId]);
-
-  async function checkCode() {
-    const code = form.schoolCode.trim();
-    if (code.length < 4) {
-      setCodeStatus({ valid: false });
-      return;
-    }
-    setCodeChecking(true);
-    try {
-      const { data } = await schoolAPI.validate(code);
-      setCodeStatus(data);
-      if (data.valid && data.schoolId) {
-        const school = schools.find((s) => s.id === data.schoolId) || {
-          id: data.schoolId,
-          name: data.schoolName,
-          code: data.code,
-          provinceId: data.provinceId,
-          provinceName: data.province,
-          districtId: data.districtId,
-          district: data.district,
-          trades: data.trades || [],
-        };
-        onSchoolChange(school);
-      }
-    } catch {
-      setCodeStatus({ valid: false });
-    } finally {
-      setCodeChecking(false);
-    }
-  }
 
   async function submit(e) {
     e.preventDefault();
