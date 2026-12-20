@@ -16,6 +16,7 @@ export default function DashboardShell({menu,active,onNavigate,title,sub,badge,c
     <div className="dash-shell">
       <aside className={`sidebar ${open?'open':''}`}>
         <Logo/>
+        <div className="sidebar-caption">INTERNSHIP PORTAL</div>
         <nav>
           {menu.map(m=>(
             <button key={m.key} className={`side-link ${active===m.key?'active':''}`} onClick={()=>go(m.key)}>
@@ -31,7 +32,8 @@ export default function DashboardShell({menu,active,onNavigate,title,sub,badge,c
       <div className="dash-main">
         <div className="dash-topbar">
           <button className="icon-btn mobile-top" onClick={()=>setOpen(!open)}>{open?<X size={20}/>:<Menu size={20}/>}</button>
-          <div>
+          <div className="dash-topbar-heading">
+            <span className="dash-eyebrow">WORKSPACE</span>
             <h2>{title}</h2>
             {sub&&<span className="company-sub">{sub}</span>}
           </div>
