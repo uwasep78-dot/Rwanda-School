@@ -621,3 +621,43 @@ td{padding:14px 12px}
  .site-footer .container{align-items:flex-start;flex-direction:column}
  .site-footer nav{flex-wrap:wrap;gap:12px 18px}
 }
+
+
+/* ---------- clearer opportunity filters ---------- */
+.page-hero .filter-bar{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(150px,1fr));gap:12px;width:100%;align-items:stretch}
+.page-hero .filter-bar input,.page-hero .filter-bar select{width:100%;min-width:0;max-width:100%;height:48px;margin:0;border-radius:12px;padding:0 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);color:#fff}
+.page-hero .filter-bar input{flex:initial}
+.page-hero .filter-bar select{appearance:none;-webkit-appearance:none;padding-right:38px;background-color:rgba(255,255,255,.09);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center}
+.page-hero .filter-bar select option{color:#16233b;background:#fff}
+.page-hero .filter-bar input:focus,.page-hero .filter-bar select:focus{border-color:#8dbbff;box-shadow:0 0 0 3px rgba(141,187,255,.18);outline:none}
+.page-hero .filter-bar input::placeholder{color:#b6c5da}
+@media(max-width:900px){.page-hero .filter-bar{grid-template-columns:repeat(2,minmax(0,1fr))}.page-hero .filter-bar input{grid-column:1/-1}}
+@media(max-width:520px){.page-hero{padding:34px 0}.page-hero .filter-bar{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:20px}.page-hero .filter-bar input{grid-column:auto}.page-hero .filter-bar input,.page-hero .filter-bar select{height:48px;font-size:14px}.page-hero .container{min-width:0}.page-hero .filter-bar>*{min-width:0;width:100%}}
+
+/* ---------- homepage how-it-works and about sections ---------- */
+.how-section{background:#f7f9fc}
+.how-pathway{margin-top:24px;padding:25px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,40,80,.035)}
+.how-pathway-heading{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+.how-pathway-heading .audience-icon{margin:0;flex:0 0 48px;width:48px;height:48px}
+.how-pathway-heading h3{font-size:18px;color:var(--navy);margin:0 0 3px}
+.how-pathway-heading p{font-size:13px;color:var(--muted);margin:0}
+.audience-company-icon{background:#fff5d9!important;color:#946200!important}
+.how-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.how-detail-card{position:relative;min-width:0;padding:20px 17px;border:1px solid #e9eef5;border-radius:14px;background:#fbfcfe}
+.how-detail-number{position:absolute;right:15px;top:13px;font-size:30px;line-height:1;font-weight:800;color:#e7edf6}
+.how-detail-card .ic{position:relative;z-index:1;width:42px;height:42px;margin-bottom:14px;border-radius:12px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue)}
+.how-detail-card h4{position:relative;z-index:1;font-size:14px;line-height:1.4;color:var(--navy);margin:0 0 7px}
+.how-detail-card p{font-size:12.5px;line-height:1.65;color:var(--muted);margin:0}
+.about-section{background:#fff}
+.about-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,6vw,76px);align-items:center}
+.about-copy .kicker{color:var(--blue);font-size:13px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.about-copy h2{max-width:620px;font-size:clamp(28px,3.4vw,40px);line-height:1.16;letter-spacing:-.8px;color:var(--navy);margin:13px 0 18px}
+.about-copy p{max-width:620px;color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 13px}
+.about-copy .btn{margin-top:12px}
+.about-values{display:grid;gap:13px}
+.about-values article{display:flex;align-items:flex-start;gap:15px;padding:19px;border:1px solid var(--line);border-radius:14px;background:#fbfcfe}
+.about-values .ic{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:12px;background:var(--blue-soft);color:var(--blue)}
+.about-values h3{font-size:15px;color:var(--navy);margin:1px 0 5px}
+.about-values p{font-size:12.5px;line-height:1.65;color:var(--muted);margin:0}
+@media(max-width:900px){.how-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.about-layout{grid-template-columns:1fr;gap:30px}}
+@media(max-width:520px){.how-pathway{padding:17px;margin-top:17px}.how-pathway-heading{margin-bottom:15px}.how-detail-grid{grid-template-columns:1fr;gap:10px}.how-detail-card{padding:17px}.about-values article{padding:16px}.about-copy h2{font-size:29px}}
