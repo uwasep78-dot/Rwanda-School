@@ -331,4 +331,68 @@ router.get("/reported", ...adminOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+
+const { reviewMetadata, safeText } = require("../services/verificationAssist");
+const StudentVerification = require("../models/StudentVerification");
+const CompanyVerification = require("../models/CompanyVerification");
+const School = require("../models/School");
+
+router.post("/student-verifications/:id/assist", ...adminOnly, async (req, res, next) => {
+  try {
+    const verification = await StudentVerification.findById(req.params.id).populate("studentId").lean();
+    if (!verification) return res.status(404).json({ message: "Student verification request not found" });
+    const student = verification.studentId || {};
+    const school = student.schoolId ? await School.findById(student.schoolId).select("name code active provinceName district institutionType").lean() : null;
+    const admissionNumber = safeText(student.admissionNumber, 80);
+    const duplicateCount = admissionNumber ? await StudentProfile.countDocuments({ admissionNumber, _id: { $ne: student._id } }) : 0;
+    const checks = {
+      schoolRecordFound: Boolean(school),
+      schoolActive: Boolean(school && school.active !== false),
+      schoolNameMatches: Boolean(school && safeText(school.name).toLowerCase() === safeText(student.schoolName || student.institution).toLowerCase()),
+      admissionNumberPresent: Boolean(admissionNumber),
+      duplicateAdmissionNumber: duplicateCount > 0,
+      evidenceUploaded: Boolean(verification.documentFileId),
+    };
+    const ai = await reviewMetadata("student", {
+      schoolName: safeText(student.schoolName || student.institution),
+      schoolDistrict: safeText(student.district),
+      schoolProvince: safeText(student.province),
+      registeredSchoolType: safeText(school?.institutionType),
+      educationLevel: safeText(student.educationLevel),
+      studyArea: safeText(student.trade),
+      localChecks: checks,
+    });
+    await audit(req, { action: "STUDENT_VERIFICATION_ASSISTED_REVIEW", entityType: "StudentVerification", entityId: verification._id, after: { checks, aiStatus: ai.status } });
+    res.json({ checks, ai, notice: "Decision support only. Review the original evidence and confirm through the school before making a decision." });
+  } catch (err) { next(err); }
+});
+
+router.post("/company-verifications/:id/assist", ...adminOnly, async (req, res, next) => {
+  try {
+    const verification = await CompanyVerification.findById(req.params.id).populate("companyId").lean();
+    if (!verification) return res.status(404).json({ message: "Company verification request not found" });
+    const company = verification.companyId || {};
+    const registrationNumber = safeText(verification.snapshot?.businessRegistrationNumber || company.businessRegistrationNumber, 100);
+    const duplicateCount = registrationNumber ? await CompanyProfile.countDocuments({ businessRegistrationNumber: registrationNumber, _id: { $ne: company._id } }) : 0;
+    const checks = {
+      registrationNumberPresent: Boolean(registrationNumber),
+      registrationCertificateUploaded: Boolean(verification.registrationDocumentFileId),
+      duplicateRegistrationNumber: duplicateCount > 0,
+      officialEmailPresent: Boolean(company.officialEmail || verification.snapshot?.officialEmail),
+      websiteProvided: Boolean(company.website || verification.snapshot?.website),
+    };
+    const ai = await reviewMetadata("company", {
+      companyName: safeText(verification.snapshot?.companyName || company.companyName),
+      district: safeText(verification.snapshot?.district || company.district),
+      sector: safeText(verification.snapshot?.sector || company.sector),
+      websiteProvided: checks.websiteProvided,
+      officialEmailPresent: checks.officialEmailPresent,
+      registrationNumberPresent: checks.registrationNumberPresent,
+      localChecks: checks,
+    });
+    await audit(req, { action: "COMPANY_VERIFICATION_ASSISTED_REVIEW", entityType: "CompanyVerification", entityId: verification._id, after: { checks, aiStatus: ai.status } });
+    res.json({ checks, ai, notice: "Decision support only. Confirm the registration number and certificate against an authoritative registry before making a decision." });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;
