@@ -68,7 +68,7 @@ export default function AdminDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps] = await Promise.all([
+      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps, fil] = await Promise.all([
         adminAPI.stats().catch(() => ({ data: null })),
         adminAPI.studentVerifications().catch(() => ({ data: [] })),
         adminAPI.companyVerifications().catch(() => ({ data: [] })),
@@ -99,7 +99,7 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fileCategory]);
 
   useEffect(() => {
     loadAll();
