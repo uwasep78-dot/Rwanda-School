@@ -336,10 +336,6 @@ router.get("/reported", ...adminOnly, async (req, res, next) => {
 
 
 const { reviewMetadata, safeText } = require("../services/verificationAssist");
-const StudentVerification = require("../models/StudentVerification");
-const CompanyVerification = require("../models/CompanyVerification");
-const School = require("../models/School");
-
 router.post("/student-verifications/:id/assist", ...adminOnly, async (req, res, next) => {
   try {
     const verification = await StudentVerification.findById(req.params.id).populate("studentId").lean();
