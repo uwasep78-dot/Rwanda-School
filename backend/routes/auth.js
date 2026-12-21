@@ -14,7 +14,14 @@ const {
 const router = require("express").Router();
 
 // Slow repeated password guesses and automated account creation.
-const registrationLimiter = rateLimit({\n  windowMs: 60 * 60 * 1000,\n  limit: 5,\n  standardHeaders: "draft-8",\n  legacyHeaders: false,\n  message: { message: "Too many registration attempts. Please try again later." },\n});\n\nconst loginLimiter = rateLimit({
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { message: "Too many registration attempts. Please try again later." },
+});
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: "draft-8",
