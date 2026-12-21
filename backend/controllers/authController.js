@@ -498,7 +498,7 @@ async function requestPasswordReset(req, res, next) {
       if (!response.ok) {
         const detail = await response.text();
         console.error("[auth.password-reset] email delivery failed", response.status, detail.slice(0, 300));
-        return res.status(503).json({ message: "We could not send the reset email right now. Please try again later or contact the platform administrator." });
+        return res.json({ message: "If an account matches that email, a password reset link will be sent shortly." });
       }
     }
 
