@@ -1,5 +1,5 @@
 import {Link} from 'react-router-dom';
-import {ArrowRight,GraduationCap,Building2,Briefcase,TrendingUp,Search,ShieldCheck,Wallet,MapPinned,ClipboardCheck,FileText,LineChart,Sparkles} from 'lucide-react';
+import {ArrowRight,GraduationCap,Building2,Briefcase,TrendingUp,Search,ShieldCheck,Wallet,MapPinned,ClipboardCheck,FileText,LineChart,Sparkles,Users,Target,Handshake} from 'lucide-react';
 import SiteHeader,{Logo} from '../components/SiteHeader';
 
 const heroStats=[
@@ -10,16 +10,24 @@ const heroStats=[
 ];
 
 const features=[
-  {icon:Search,title:'Smart Matching',text:'Get matched with internships that fit your TVET trade, skills and career goals.'},
-  {icon:ShieldCheck,title:'Verified Companies',text:'Every company is verified by our team before publishing any vacancy.'},
-  {icon:Wallet,title:'Free for Students',text:'Create your profile, apply and track applications — completely free.'},
-  {icon:MapPinned,title:'Nationwide Reach',text:'Opportunities across all 30 districts of Rwanda, from Kigali to Rusizi.'},
+  {icon:Search,title:'Discover opportunities',text:'Explore internship opportunities and filter by sector, district, company and keywords.'},
+  {icon:ShieldCheck,title:'A focus on verification',text:'Student and company profiles can be reviewed before access to key platform features.'},
+  {icon:Wallet,title:'Free student access',text:'Students can create a profile, explore opportunities and submit applications without a platform fee.'},
+  {icon:MapPinned,title:'Rwanda-wide discovery',text:'Find opportunities listed by location and explore options across Rwanda.'},
 ];
 
-const howSteps=[
-  {icon:FileText,title:'Create your profile',text:'Sign up in minutes and add your trade, skills, education and certificates.'},
-  {icon:ClipboardCheck,title:'Apply to internships',text:'Browse verified vacancies and apply with one click using your profile.'},
-  {icon:LineChart,title:'Grow your career',text:'Track applications, message companies and land your placement.'},
+const studentSteps=[
+  {icon:FileText,title:'Create your account',text:'Register as a student and complete your profile with your school, programme, trade and skills.'},
+  {icon:ShieldCheck,title:'Complete verification',text:'Submit the requested student details and supporting evidence for review.'},
+  {icon:Search,title:'Find a suitable placement',text:'Browse opportunities and narrow the list by sector, district, company or keyword.'},
+  {icon:ClipboardCheck,title:'Apply and follow progress',text:'Open an opportunity, provide the required school introduction letter and submit your application.'},
+];
+
+const companySteps=[
+  {icon:Building2,title:'Register your company',text:'Create a company account and provide the required business registration information.'},
+  {icon:ShieldCheck,title:'Complete company review',text:'Submit the required certificate and wait for the company profile to be reviewed.'},
+  {icon:Briefcase,title:'Publish an opportunity',text:'Add the internship role, skills or trade needed, location, vacancies and application deadline.'},
+  {icon:Users,title:'Review applicants',text:'View incoming student applications and communicate with candidates through the platform.'},
 ];
 
 export default function HomePage(){
@@ -30,7 +38,7 @@ export default function HomePage(){
         <div className="container">
           <div>
             <h1>Connect Your Skills<br/>to <span className="accent">Real-World</span><br/>Opportunities.</h1>
-            <p>InternConnect Rwanda connects TVET students with companies offering practical training, internships, and career opportunities.</p>
+            <p>Interconnect Rwanda helps TVET students discover practical training and internship opportunities while helping companies connect with emerging talent.</p>
             <div className="hero-actions">
               <Link to="/register" className="btn btn-blue">Join as a Student <ArrowRight size={17}/></Link>
               <Link to="/register/company" className="btn btn-outline">Register as a Company <ArrowRight size={17}/></Link>
@@ -52,12 +60,12 @@ export default function HomePage(){
         </div>
       </section>
 
-      <section className="section" id="about">
+      <section className="section" id="platform">
         <div className="container">
           <div className="section-head">
-            <span className="kicker">Why InternConnect</span>
-            <h2>Everything you need to launch your career</h2>
-            <p>A single platform bridging Rwanda's TVET graduates and the companies that need their skills.</p>
+            <span className="kicker">Why Interconnect Rwanda</span>
+            <h2>A clearer path from learning to work</h2>
+            <p>One place for students to discover opportunities and for employers to share practical experience opportunities.</p>
           </div>
           <div className="features-grid">
             {features.map(f=>(
@@ -100,20 +108,51 @@ export default function HomePage(){
         </div>
       </section>
 
-      <section className="section" id="how" style={{paddingTop:0}}>
+      <section className="section how-section" id="how">
         <div className="container">
           <div className="section-head">
             <span className="kicker">How It Works</span>
-            <h2>Three steps to your internship</h2>
+            <h2>Simple steps for students and companies</h2>
+            <p>Choose your pathway to see what happens from registration to an internship application or listing.</p>
           </div>
-          <div className="how-grid">
-            {howSteps.map((s,i)=>(
-              <article className="how-card" key={s.title}>
-                <span className="step">0{i+1}</span>
-                <span className="ic"><s.icon size={22}/></span>
-                <h3>{s.title}</h3><p>{s.text}</p>
-              </article>
-            ))}
+          <div className="how-pathway">
+            <div className="how-pathway-heading"><span className="audience-icon"><GraduationCap size={22}/></span><div><h3>For students</h3><p>Discover and apply for opportunities.</p></div></div>
+            <div className="how-detail-grid">
+              {studentSteps.map((s,i)=>(
+                <article className="how-detail-card" key={s.title}>
+                  <span className="how-detail-number">0{i+1}</span><span className="ic"><s.icon size={21}/></span>
+                  <h4>{s.title}</h4><p>{s.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+          <div className="how-pathway">
+            <div className="how-pathway-heading"><span className="audience-icon audience-company-icon"><Building2 size={22}/></span><div><h3>For companies</h3><p>Share roles and connect with student talent.</p></div></div>
+            <div className="how-detail-grid">
+              {companySteps.map((s,i)=>(
+                <article className="how-detail-card" key={s.title}>
+                  <span className="how-detail-number">0{i+1}</span><span className="ic"><s.icon size={21}/></span>
+                  <h4>{s.title}</h4><p>{s.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section about-section" id="about">
+        <div className="container about-layout">
+          <div className="about-copy">
+            <span className="kicker">About Us</span>
+            <h2>Connecting practical skills with meaningful opportunity.</h2>
+            <p>Interconnect Rwanda is a digital platform designed to make it easier for TVET students and employers in Rwanda to find one another for internships and practical experience.</p>
+            <p>Students can build a profile, explore opportunities and follow applications. Companies can present their organization, publish openings and review applications. Verification and review features help support a more trusted experience.</p>
+            <Link to="/opportunities" className="btn btn-blue">Explore opportunities <ArrowRight size={17}/></Link>
+          </div>
+          <div className="about-values">
+            <article><span className="ic"><Target size={22}/></span><div><h3>Our purpose</h3><p>Make pathways between TVET learning and workplace experience easier to discover.</p></div></article>
+            <article><span className="ic"><Handshake size={22}/></span><div><h3>Who we serve</h3><p>TVET students seeking experience and companies looking to host emerging talent.</p></div></article>
+            <article><span className="ic"><ShieldCheck size={22}/></span><div><h3>How we work</h3><p>Provide tools for profiles, opportunity listings, applications and review workflows.</p></div></article>
           </div>
         </div>
       </section>
@@ -124,13 +163,13 @@ export default function HomePage(){
           <div className="cta-overlay"/>
           <div className="cta-content">
             <h2>Building a Skilled and Innovative Rwanda</h2>
-            <p>Together, let's build a future where skills meet opportunities. Join thousands of students and companies already connected.</p>
-            <Link to="/register" className="btn btn-blue">Join InternConnect Rwanda <ArrowRight size={17}/></Link>
+            <p>Bring skills and opportunity closer together. Create a profile or register your company to get started.</p>
+            <Link to="/register" className="btn btn-blue">Join Interconnect Rwanda <ArrowRight size={17}/></Link>
             <div className="cta-chips">
-              <span className="cta-chip"><Wallet size={16}/>Free for Students</span>
-              <span className="cta-chip"><ShieldCheck size={16}/>Verified Companies</span>
-              <span className="cta-chip"><Sparkles size={16}/>Secure Platform</span>
-              <span className="cta-chip"><MapPinned size={16}/>Nationwide Impact</span>
+              <span className="cta-chip"><Wallet size={16}/>Free student access</span>
+              <span className="cta-chip"><ShieldCheck size={16}/>Review workflows</span>
+              <span className="cta-chip"><Sparkles size={16}/>One connected platform</span>
+              <span className="cta-chip"><MapPinned size={16}/>Rwanda-wide discovery</span>
             </div>
           </div>
         </div>
@@ -143,8 +182,10 @@ export default function HomePage(){
             <Link to="/opportunities">Find Internships</Link>
             <Link to="/choose-path">Get Started</Link>
             <Link to="/login">Login</Link>
+            <Link to="/#how">How It Works</Link>
+            <Link to="/#about">About Us</Link>
           </nav>
-          <span>© 2026 InternConnect Rwanda. All rights reserved.</span>
+          <span>© 2026 Interconnect Rwanda. All rights reserved.</span>
         </div>
       </footer>
     </>
