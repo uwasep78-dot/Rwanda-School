@@ -123,7 +123,7 @@ export default function LoginPage() {
           <div className="field">
             <div className="auth-field-label">
               <label htmlFor="login-password">Password</label>
-              <span>Keep it private</span>
+              <Link to="/forgot-password" className="auth-forgot-link">Forgot password?</Link>
             </div>
             <div className="password-control">
               <input
