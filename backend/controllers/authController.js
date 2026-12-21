@@ -482,8 +482,9 @@ async function requestPasswordReset(req, res, next) {
       user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
       await user.save();
 
-      const baseUrl = String(process.env.APP_BASE_URL || process.env.CLIENT_ORIGIN || "https://rwanda-interconnect.web.app").replace(/\/+$/, "");
-      const resetUrl = `${baseUrl}/forgot-password?token=${rawToken}`;
+      const baseUrl = String(process.env.APP_BASE_URL || process.env.CLIENT_ORIGIN || "https://rwanda-interconnect.web.app");
+      const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+      const resetUrl = `${normalizedBaseUrl}/forgot-password?token=${rawToken}`;
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
