@@ -174,37 +174,34 @@ const companyResubmit = async (req, res, next) => {
 
 const adminList = async (req, res, next) => {
   try {
-    const { status } = req.query;
+    const { status, q } = req.query;
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
     const filter = {};
     if (status && status !== "ALL") filter.status = String(status).toUpperCase();
+    if (q && String(q).trim()) {
+      const escaped = String(q).trim().slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = new RegExp(escaped, "i");
+      filter.$or = ["snapshot.companyName", "snapshot.officialEmail", "snapshot.businessRegistrationNumber", "snapshot.district", "snapshot.sector"].map((field) => ({ [field]: match }));
+    }
     const rows = await CompanyVerification.find(filter)
       .populate("companyId")
       .populate("userId", "fullName email phone role")
       .sort({ createdAt: -1 })
-      .limit(300)
+      .skip((page - 1) * limit)
+      .limit(limit)
       .lean();
-    res.json(
-      rows.map((v) => ({
-        ...serialise(v),
-        company: v.companyId
-          ? {
-              id: v.companyId._id.toString(),
-              companyName: v.companyId.companyName,
-              officialEmail: v.companyId.officialEmail,
-              phone: v.companyId.phone,
-              sector: v.companyId.sector,
-              district: v.companyId.district,
-              verificationStatus: v.companyId.verificationStatus,
-            }
-          : null,
-        user: v.userId ? { id: v.userId._id.toString(), fullName: v.userId.fullName, email: v.userId.email, phone: v.userId.phone } : null,
-      }))
-    );
-  } catch (err) {
-    next(err);
-  }
+    res.json(rows.map((v) => ({
+      ...serialise(v),
+      company: v.companyId ? {
+        id: v.companyId._id.toString(), companyName: v.companyId.companyName, officialEmail: v.companyId.officialEmail,
+        phone: v.companyId.phone, sector: v.companyId.sector, district: v.companyId.district,
+        verificationStatus: v.companyId.verificationStatus,
+      } : null,
+      user: v.userId ? { id: v.userId._id.toString(), fullName: v.userId.fullName, email: v.userId.email, phone: v.userId.phone } : null,
+    })));
+  } catch (err) { next(err); }
 };
-
 const adminDetail = async (req, res, next) => {
   try {
     const verification = await CompanyVerification.findById(req.params.id).populate("companyId").populate("userId", "fullName email phone role").lean();
