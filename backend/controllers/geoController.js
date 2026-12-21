@@ -41,7 +41,7 @@ function schoolDoc(s) {
 
 const provinces = async (req, res, next) => {
   try {
-    const list = await Province.find({ active: true }).sort({ order: 1, name: 1 }).lean();
+    const list = await Province.find({ active: { $ne: false } }).sort({ order: 1, name: 1 }).lean();
     res.json(list.map((p) => ({ id: p._id.toString(), name: p.name, code: p.code, order: p.order })));
   } catch (err) {
     next(err);
@@ -50,7 +50,7 @@ const provinces = async (req, res, next) => {
 
 const districts = async (req, res, next) => {
   try {
-    const filter = { active: true };
+    const filter = { active: { $ne: false } };
     if (req.query.provinceId) filter.provinceId = req.query.provinceId;
     const list = await District.find(filter).sort({ order: 1, name: 1 }).lean();
     res.json(list.map((d) => ({
