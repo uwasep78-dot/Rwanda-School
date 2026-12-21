@@ -1,6 +1,8 @@
 import { Routes, Route } from "react-router-dom";
 import ProtectedRoute from "../components/ProtectedRoute";
 import HomePage from "../pages/HomePage";
+import HowItWorksPage from "../pages/HowItWorksPage";
+import AboutPage from "../pages/AboutPage";
 import RoleSelectionPage from "../pages/RoleSelectionPage";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
@@ -14,6 +16,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/how-it-works" element={<HowItWorksPage />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/choose-path" element={<RoleSelectionPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register/company" element={<RegisterPage initialRole="company" />} />
