@@ -108,55 +108,6 @@ export default function HomePage(){
         </div>
       </section>
 
-      <section className="section how-section" id="how">
-        <div className="container">
-          <div className="section-head">
-            <span className="kicker">How It Works</span>
-            <h2>Simple steps for students and companies</h2>
-            <p>Choose your pathway to see what happens from registration to an internship application or listing.</p>
-          </div>
-          <div className="how-pathway">
-            <div className="how-pathway-heading"><span className="audience-icon"><GraduationCap size={22}/></span><div><h3>For students</h3><p>Discover and apply for opportunities.</p></div></div>
-            <div className="how-detail-grid">
-              {studentSteps.map((s,i)=>(
-                <article className="how-detail-card" key={s.title}>
-                  <span className="how-detail-number">0{i+1}</span><span className="ic"><s.icon size={21}/></span>
-                  <h4>{s.title}</h4><p>{s.text}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-          <div className="how-pathway">
-            <div className="how-pathway-heading"><span className="audience-icon audience-company-icon"><Building2 size={22}/></span><div><h3>For companies</h3><p>Share roles and connect with student talent.</p></div></div>
-            <div className="how-detail-grid">
-              {companySteps.map((s,i)=>(
-                <article className="how-detail-card" key={s.title}>
-                  <span className="how-detail-number">0{i+1}</span><span className="ic"><s.icon size={21}/></span>
-                  <h4>{s.title}</h4><p>{s.text}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section about-section" id="about">
-        <div className="container about-layout">
-          <div className="about-copy">
-            <span className="kicker">About Us</span>
-            <h2>Connecting practical skills with meaningful opportunity.</h2>
-            <p>Interconnect Rwanda is a digital platform designed to make it easier for TVET students and employers in Rwanda to find one another for internships and practical experience.</p>
-            <p>Students can build a profile, explore opportunities and follow applications. Companies can present their organization, publish openings and review applications. Verification and review features help support a more trusted experience.</p>
-            <Link to="/opportunities" className="btn btn-blue">Explore opportunities <ArrowRight size={17}/></Link>
-          </div>
-          <div className="about-values">
-            <article><span className="ic"><Target size={22}/></span><div><h3>Our purpose</h3><p>Make pathways between TVET learning and workplace experience easier to discover.</p></div></article>
-            <article><span className="ic"><Handshake size={22}/></span><div><h3>Who we serve</h3><p>TVET students seeking experience and companies looking to host emerging talent.</p></div></article>
-            <article><span className="ic"><ShieldCheck size={22}/></span><div><h3>How we work</h3><p>Provide tools for profiles, opportunity listings, applications and review workflows.</p></div></article>
-          </div>
-        </div>
-      </section>
-
       <div className="container cta-banner">
         <div className="cta-inner">
           <img src="/images/cta-kigali.png" alt="Kigali skyline"/>
@@ -182,8 +133,8 @@ export default function HomePage(){
             <Link to="/opportunities">Find Internships</Link>
             <Link to="/choose-path">Get Started</Link>
             <Link to="/login">Login</Link>
-            <Link to="/#how">How It Works</Link>
-            <Link to="/#about">About Us</Link>
+            <Link to="/how-it-works">How It Works</Link>
+            <Link to="/about">About Us</Link>
           </nav>
           <span>© 2026 Interconnect Rwanda. All rights reserved.</span>
         </div>
