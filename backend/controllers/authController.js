@@ -464,10 +464,84 @@ const paymentConfig = async (req, res, next) => {
   }
 };
 
+
+const crypto = require("crypto");
+
+async function requestPasswordReset(req, res, next) {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+    if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM) {
+      return res.status(503).json({ message: "Password reset email is not configured yet. Please contact the platform administrator." });
+    }
+
+    const user = await User.findOne({ email, enabled: true, role: { $in: ["STUDENT", "COMPANY_SUPERVISOR", "PLATFORM_ADMIN", "ADMIN"] } });
+    if (user) {
+      const rawToken = crypto.randomBytes(32).toString("hex");
+      const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+      user.passwordResetTokenHash = tokenHash;
+      user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+      await user.save();
+
+      const baseUrl = String(process.env.APP_BASE_URL || process.env.CLIENT_ORIGIN || "https://rwanda-interconnect.web.app").replace(/\\/$/, "");
+      const resetUrl = `${baseUrl}/forgot-password?token=${rawToken}`;
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: process.env.MAIL_FROM,
+          to: [user.email],
+          subject: "Reset your InternConnect Rwanda password",
+          html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#14243b"><h2>Password reset request</h2><p>We received a request to reset the password for your InternConnect Rwanda account.</p><p><a href="${resetUrl}" style="display:inline-block;background:#1d6fe0;color:#fff;text-decoration:none;padding:13px 20px;border-radius:8px">Reset password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>`,
+          text: `Reset your InternConnect Rwanda password: ${resetUrl}\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.`,
+        }),
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        console.error("[auth.password-reset] email delivery failed", response.status, detail.slice(0, 300));
+        return res.status(503).json({ message: "We could not send the reset email right now. Please try again later or contact the platform administrator." });
+      }
+    }
+
+    return res.json({ message: "If an account matches that email, a password reset link will be sent shortly." });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function resetPassword(req, res, next) {
+  try {
+    const { token, password } = req.body;
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/i.test(token)) {
+      return res.status(400).json({ message: "This reset link is invalid or has expired. Request a new one." });
+    }
+    if (typeof password !== "string" || password.length < 12 || password.length > 72) {
+      return res.status(400).json({ message: "Choose a password between 12 and 72 characters." });
+    }
+
+    const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
+    const user = await User.findOne({
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpiresAt: { $gt: new Date() },
+      enabled: true,
+    }).select("+passwordResetTokenHash +passwordResetExpiresAt");
+    if (!user) return res.status(400).json({ message: "This reset link is invalid or has expired. Request a new one." });
+
+    user.passwordHash = await bcrypt.hash(password, 12);
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpiresAt = undefined;
+    await user.save();
+    return res.json({ message: "Your password has been updated. You can now sign in." });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
   registerValidation,
   companyRegisterValidation,
   loginValidation,
+  requestPasswordReset,
+  resetPassword,
   registerStudent,
   registerCompany,
   login,
