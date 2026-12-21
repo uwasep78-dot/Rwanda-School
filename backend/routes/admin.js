@@ -105,7 +105,7 @@ router.get("/directory", ...adminOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.get("/users", ...adminOnly, async (req, res, next) => {");
+
 router.get("/users", ...adminOnly, async (req, res, next) => {
   try {
     const users = await User.find({}, { passwordHash: 0 }).sort({ createdAt: -1 }).limit(200).lean();
