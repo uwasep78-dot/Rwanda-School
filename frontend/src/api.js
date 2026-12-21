@@ -158,6 +158,7 @@ export const tradeAPI = {
 export const adminAPI = {
   stats: () => api.get('/admin/stats'),
   users: () => api.get('/admin/users'),
+  directory: (params) => api.get('/admin/directory', { params }),
   setUserStatus: (id, enabled) => api.patch(`/admin/users/${id}/status`, { enabled }),
   applications: () => api.get('/admin/applications'),
   companies: () => api.get('/admin/companies'),
