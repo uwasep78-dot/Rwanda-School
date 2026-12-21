@@ -1,4 +1,5 @@
 const { rateLimit } = require("express-rate-limit");
+const { body } = require("express-validator");
 const { handleValidation } = require("../middleware/validate");
 const { authenticate } = require("../middleware/auth");
 const {
