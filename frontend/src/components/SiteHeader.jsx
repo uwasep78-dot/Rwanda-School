@@ -49,8 +49,8 @@ export default function SiteHeader() {
             <Link to="/" onClick={closeMenu}>Home</Link>
             <Link to="/opportunities" onClick={closeMenu}>Find Internships</Link>
             <Link to="/#companies" onClick={closeMenu}>Companies</Link>
-            <Link to="/#how" onClick={closeMenu}>How It Works</Link>
-            <Link to="/#about" onClick={closeMenu}>About Us</Link>
+            <Link to="/how-it-works" onClick={closeMenu}>How It Works</Link>
+            <Link to="/about" onClick={closeMenu}>About Us</Link>
             {user ? (
               <>
                 <Link to={user.home || '/'} className="nav-login" onClick={closeMenu}>Dashboard</Link>
