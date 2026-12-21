@@ -25,6 +25,7 @@ import { adminAPI, geoAPI, apiError } from '../../api';
 const MENU = [
   { key: 'dashboard', label: 'Overview', icon: LayoutDashboard },
   { key: 'students', label: 'Student verification', icon: BadgeCheck },
+  { key: 'directory', label: 'Student & company directory', icon: Users },
   { key: 'companies', label: 'Company verification', icon: Building2 },
   { key: 'payments', label: 'Payments', icon: Wallet },
   { key: 'subscriptions', label: 'Subscriptions', icon: RefreshCw },
@@ -48,6 +49,8 @@ export default function AdminDashboard() {
 
   const [stats, setStats] = useState(null);
   const [students, setStudents] = useState([]);
+  const [directory, setDirectory] = useState([]);
+  const [directorySearch, setDirectorySearch] = useState('');
   const [companies, setCompanies] = useState([]);
   const [payments, setPayments] = useState([]);
   const [paymentDetail, setPaymentDetail] = useState(null);
@@ -71,7 +74,7 @@ export default function AdminDashboard() {
     setLoading(true);
     setError('');
     try {
-      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps, fil] = await Promise.all([
+      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps, fil, dir] = await Promise.all([
         adminAPI.stats().catch(() => ({ data: null })),
         adminAPI.studentVerifications().catch(() => ({ data: [] })),
         adminAPI.companyVerifications().catch(() => ({ data: [] })),
@@ -84,6 +87,7 @@ export default function AdminDashboard() {
         adminAPI.tvetStats().catch(() => ({ data: null })),
         adminAPI.applications().catch(() => ({ data: [] })),
         adminAPI.files({ category: fileCategory || undefined }).catch(() => ({ data: [] })),
+        adminAPI.directory({ limit: 500 }).catch(() => ({ data: { rows: [] } })),
       ]);
       setStats(st.data);
       setStudents(stu.data || []);
@@ -97,6 +101,7 @@ export default function AdminDashboard() {
       setTvetStats(tvet.data || null);
       setApplications(apps.data || []);
       setFiles(fil.data || []);
+      setDirectory(dir.data?.rows || []);
     } catch (err) {
       setError(apiError(err, 'Could not load admin data'));
     } finally {
@@ -882,6 +887,35 @@ export default function AdminDashboard() {
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {!loading && tab === 'directory' && (
+        <div className="panel">
+          <div className="panel-head admin-directory-head"><div><h3>Student and company directory</h3><p className="muted-note">{directory.length} accounts loaded</p></div><button className="btn btn-outline-dark btn-sm" onClick={loadAll}><RefreshCw size={14} /> Refresh</button></div>
+          <label className="admin-directory-search"><span>Search students and companies</span><input value={directorySearch} onChange={(e) => setDirectorySearch(e.target.value)} placeholder="Name, email, phone, school, company or admission number" /></label>
+          <div className="table-wrap admin-directory-wrap">
+            <table className="admin-directory-table">
+              <thead><tr><th>Account</th><th>Type</th><th>Contact</th><th>School / company</th><th>Location</th><th>Status</th><th>Documents</th></tr></thead>
+              <tbody>
+                {directory.filter((r) => [r.fullName, r.email, r.phone, r.student?.schoolName, r.student?.admissionNumber, r.company?.companyName, r.company?.businessRegistrationNumber].some((v) => String(v || '').toLowerCase().includes(directorySearch.trim().toLowerCase()))).map((r) => (
+                  <tr key={r.id}>
+                    <td data-label="Account"><b>{r.fullName || '—'}</b><div className="muted-note">{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</div></td>
+                    <td data-label="Type">{r.role === 'STUDENT' ? 'Student' : 'Company'}</td>
+                    <td data-label="Contact">{r.email || '—'}<div className="muted-note">{r.phone || ''}</div></td>
+                    <td data-label="School / company">{r.student ? (r.student.schoolName || r.student.institution || 'Profile incomplete') : (r.company?.companyName || 'Profile incomplete')}</td>
+                    <td data-label="Location">{r.student ? [r.student.district, r.student.province].filter(Boolean).join(', ') : [r.company?.district, r.company?.address].filter(Boolean).join(', ')}</td>
+                    <td data-label="Status">{r.student?.verificationStatus || r.company?.verificationStatus || 'No profile'}</td>
+                    <td data-label="Documents" className="admin-directory-docs">
+                      {r.student?.studentIdDocument && <button className="btn btn-outline-dark btn-sm" onClick={() => setViewer({ ...r.student.studentIdDocument, name: 'Student ID', mimeType: 'image/svg+xml' })}>View student ID</button>}
+                      {r.company?.registrationDocument && <button className="btn btn-outline-dark btn-sm" onClick={() => setViewer({ ...r.company.registrationDocument, name: 'Company registration document' })}>View registration</button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {directory.filter((r) => [r.fullName, r.email, r.phone, r.student?.schoolName, r.student?.admissionNumber, r.company?.companyName, r.company?.businessRegistrationNumber].some((v) => String(v || '').toLowerCase().includes(directorySearch.trim().toLowerCase()))).length === 0 && <p className="muted-note">No matching student or company records found.</p>}
         </div>
       )}
 

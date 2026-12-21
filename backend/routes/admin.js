@@ -80,6 +80,32 @@ router.get("/stats", ...adminOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+router.get("/directory", ...adminOnly, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || "").trim().slice(0, 80).toLowerCase();
+    const limit = Math.min(500, Math.max(1, Number.parseInt(req.query.limit, 10) || 500));
+    const users = await User.find({ role: { $in: ["STUDENT", "COMPANY_SUPERVISOR"] } }, { passwordHash: 0 }).sort({ createdAt: -1 }).limit(limit).lean();
+    const ids = users.map((u) => u._id);
+    const [studentProfiles, companyProfiles] = await Promise.all([
+      StudentProfile.find({ userId: { $in: ids } }).lean(),
+      CompanyProfile.find({ userId: { $in: ids } }).lean(),
+    ]);
+    const studentsByUser = new Map(studentProfiles.map((p) => [String(p.userId), p]));
+    const companiesByUser = new Map(companyProfiles.map((p) => [String(p.userId), p]));
+    const rows = users.map((u) => {
+      const student = studentsByUser.get(String(u._id));
+      const company = companiesByUser.get(String(u._id));
+      return {
+        id: String(u._id), fullName: u.fullName, email: u.email, phone: u.phone, role: u.role, enabled: u.enabled, createdAt: u.createdAt,
+        student: student ? { institution: student.institution, schoolName: student.schoolName, schoolCode: student.schoolCode, province: student.province, district: student.district, admissionNumber: student.admissionNumber, educationLevel: student.educationLevel, trade: student.trade, department: student.department, section: student.section, specialization: student.specialization, academicYear: student.academicYear, verificationStatus: student.verificationStatus, studentIdDocument: student.studentIdDocumentFileId ? { fileId: String(student.studentIdDocumentFileId), url: `/api/files/${student.studentIdDocumentFileId}`, downloadUrl: `/api/files/${student.studentIdDocumentFileId}/download` } : null } : null,
+        company: company ? { companyName: company.companyName, officialEmail: company.officialEmail, phone: company.phone, address: company.address, district: company.district, sector: company.sector, description: company.description, website: company.website, businessRegistrationNumber: company.businessRegistrationNumber, supportedTrades: company.supportedTrades, contactPerson: company.contactPerson, contactPosition: company.contactPosition, verificationStatus: company.verificationStatus, registrationDocument: company.registrationDocumentFileId ? { fileId: String(company.registrationDocumentFileId), url: `/api/files/${company.registrationDocumentFileId}`, downloadUrl: `/api/files/${company.registrationDocumentFileId}/download` } : null, logo: company.logoFileId ? { fileId: String(company.logoFileId), url: `/api/files/${company.logoFileId}` } : null } : null,
+      };
+    }).filter((row) => !q || [row.fullName, row.email, row.phone, row.student?.schoolName, row.student?.admissionNumber, row.company?.companyName, row.company?.businessRegistrationNumber].some((v) => String(v || "").toLowerCase().includes(q)));
+    res.json({ total: rows.length, limit, rows });
+  } catch (err) { next(err); }
+});
+
+
 router.get("/users", ...adminOnly, async (req, res, next) => {
   try {
     const users = await User.find({}, { passwordHash: 0 }).sort({ createdAt: -1 }).limit(200).lean();
@@ -103,27 +129,38 @@ router.patch("/users/:id/status", ...adminOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// One-time bootstrap is only available when an operator explicitly configures
+// ADMIN_BOOTSTRAP_SECRET in the deployment environment. Never expose a public
+// first-admin creation endpoint in production.
 router.post(
   "/bootstrap",
   [
-    body("fullName").trim().notEmpty(),
+    body("fullName").trim().isLength({ min: 2, max: 100 }),
     body("email").isEmail().normalizeEmail(),
     body("phone").trim().notEmpty(),
-    body("password").isLength({ min: 8 }),
+    body("password").isLength({ min: 12, max: 72 }),
+    body("bootstrapSecret").isString().notEmpty(),
   ],
   handleValidation,
   async (req, res, next) => {
     try {
+      const crypto = require("crypto");
+      const configuredSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
+      const suppliedSecret = String(req.body.bootstrapSecret || "");
+      if (!configuredSecret || Buffer.byteLength(configuredSecret) !== Buffer.byteLength(suppliedSecret) ||
+          !crypto.timingSafeEqual(Buffer.from(configuredSecret), Buffer.from(suppliedSecret))) {
+        return res.status(404).json({ message: "Admin bootstrap is unavailable" });
+      }
       const count = await User.countDocuments({ role: { $in: ["PLATFORM_ADMIN", "ADMIN"] } });
       if (count > 0) return res.status(403).json({ message: "Admin bootstrap is disabled: an admin already exists" });
       const { fullName, email, phone, password } = req.body;
       const normalizedEmail = email.trim().toLowerCase();
       const existing = await User.findOne({ $or: [{ email: normalizedEmail }, { phone: phone.trim() }] });
       if (existing) return res.status(409).json({ message: "Email or phone already registered" });
-      const user = await User.create({ fullName: fullName.trim(), email: normalizedEmail, phone: phone.trim(), passwordHash: await bcrypt.hash(password, 10), role: "PLATFORM_ADMIN", enabled: true });
+      const user = await User.create({ fullName: fullName.trim(), email: normalizedEmail, phone: phone.trim(), passwordHash: await bcrypt.hash(password, 12), role: "PLATFORM_ADMIN", enabled: true });
       await audit(req, { action: "ADMIN_BOOTSTRAPPED", entityType: "User", entityId: user._id, after: { email: normalizedEmail } });
-      res.status(201).json({ id: user._id.toString(), fullName: user.fullName, email: user.email, role: user.role });
-    } catch (err) { next(err); }
+      return res.status(201).json({ id: user._id.toString(), fullName: user.fullName, email: user.email, role: user.role });
+    } catch (err) { return next(err); }
   }
 );
 

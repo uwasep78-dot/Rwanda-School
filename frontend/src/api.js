@@ -75,6 +75,8 @@ export function sendChatMessage(conversationId, content, files = []) {
 
 export const authAPI = {
   login: (email, password) => api.post('/auth/login', { email, password }),
+  requestPasswordReset: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
   googleLogin: (credential) => api.post('/auth/google', { credential }),
   registerStudent: (data) => api.post('/auth/register/student', data),
   registerCompany: (data) => api.post('/auth/register/company', data),
@@ -158,6 +160,7 @@ export const tradeAPI = {
 export const adminAPI = {
   stats: () => api.get('/admin/stats'),
   users: () => api.get('/admin/users'),
+  directory: (params) => api.get('/admin/directory', { params }),
   setUserStatus: (id, enabled) => api.patch(`/admin/users/${id}/status`, { enabled }),
   applications: () => api.get('/admin/applications'),
   companies: () => api.get('/admin/companies'),

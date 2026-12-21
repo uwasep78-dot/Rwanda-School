@@ -5,6 +5,7 @@ import HowItWorksPage from "../pages/HowItWorksPage";
 import AboutPage from "../pages/AboutPage";
 import RoleSelectionPage from "../pages/RoleSelectionPage";
 import LoginPage from "../pages/LoginPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import RegisterPage from "../pages/RegisterPage";
 import OpportunitiesPage from "../pages/OpportunitiesPage";
 import StudentDashboard from "../dashboards/student/StudentDashboard";
@@ -20,6 +21,7 @@ export default function App() {
       <Route path="/about" element={<AboutPage />} />
       <Route path="/choose-path" element={<RoleSelectionPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/register/company" element={<RegisterPage initialRole="company" />} />
       <Route path="/register" element={<RegisterPage initialRole="student" />} />
       <Route path="/opportunities" element={<OpportunitiesPage />} />
