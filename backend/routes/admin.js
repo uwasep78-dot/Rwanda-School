@@ -82,11 +82,30 @@ router.get("/stats", ...adminOnly, async (req, res, next) => {
 
 router.get("/directory", ...adminOnly, async (req, res, next) => {
   try {
-    const q = String(req.query.q || "").trim().slice(0, 80);
+    const q = String(req.query.q || "").trim().slice(0, 80).toLowerCase();
     const limit = Math.min(500, Math.max(1, Number.parseInt(req.query.limit, 10) || 500));
-    const filter = { role: { $in: ["STUDENT", "COMPANY_SUPERVISOR"] } };
-    if (q) {
-      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\router.get("/users", ...adminOnly, async (req, res, next) => {");
+    const users = await User.find({ role: { $in: ["STUDENT", "COMPANY_SUPERVISOR"] } }, { passwordHash: 0 }).sort({ createdAt: -1 }).limit(limit).lean();
+    const ids = users.map((u) => u._id);
+    const [studentProfiles, companyProfiles] = await Promise.all([
+      StudentProfile.find({ userId: { $in: ids } }).lean(),
+      CompanyProfile.find({ userId: { $in: ids } }).lean(),
+    ]);
+    const studentsByUser = new Map(studentProfiles.map((p) => [String(p.userId), p]));
+    const companiesByUser = new Map(companyProfiles.map((p) => [String(p.userId), p]));
+    const rows = users.map((u) => {
+      const student = studentsByUser.get(String(u._id));
+      const company = companiesByUser.get(String(u._id));
+      return {
+        id: String(u._id), fullName: u.fullName, email: u.email, phone: u.phone, role: u.role, enabled: u.enabled, createdAt: u.createdAt,
+        student: student ? { institution: student.institution, schoolName: student.schoolName, schoolCode: student.schoolCode, province: student.province, district: student.district, admissionNumber: student.admissionNumber, educationLevel: student.educationLevel, trade: student.trade, department: student.department, section: student.section, specialization: student.specialization, academicYear: student.academicYear, verificationStatus: student.verificationStatus, studentIdDocument: student.studentIdDocumentFileId ? { fileId: String(student.studentIdDocumentFileId), url: `/api/files/${student.studentIdDocumentFileId}`, downloadUrl: `/api/files/${student.studentIdDocumentFileId}/download` } : null } : null,
+        company: company ? { companyName: company.companyName, officialEmail: company.officialEmail, phone: company.phone, address: company.address, district: company.district, sector: company.sector, description: company.description, website: company.website, businessRegistrationNumber: company.businessRegistrationNumber, supportedTrades: company.supportedTrades, contactPerson: company.contactPerson, contactPosition: company.contactPosition, verificationStatus: company.verificationStatus, registrationDocument: company.registrationDocumentFileId ? { fileId: String(company.registrationDocumentFileId), url: `/api/files/${company.registrationDocumentFileId}`, downloadUrl: `/api/files/${company.registrationDocumentFileId}/download` } : null, logo: company.logoFileId ? { fileId: String(company.logoFileId), url: `/api/files/${company.logoFileId}` } : null } : null,
+      };
+    }).filter((row) => !q || [row.fullName, row.email, row.phone, row.student?.schoolName, row.student?.admissionNumber, row.company?.companyName, row.company?.businessRegistrationNumber].some((v) => String(v || "").toLowerCase().includes(q)));
+    res.json({ total: rows.length, limit, rows });
+  } catch (err) { next(err); }
+});
+
+router.get("/users", ...adminOnly, async (req, res, next) => {");
       const match = new RegExp(escaped, "i");
       filter.$or = [{ fullName: match }, { email: match }, { phone: match }];
     }
