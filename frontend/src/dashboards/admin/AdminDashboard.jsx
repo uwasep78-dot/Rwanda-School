@@ -64,6 +64,8 @@ export default function AdminDashboard() {
 
   const [decisionNote, setDecisionNote] = useState('');
   const [assistReviews, setAssistReviews] = useState({});
+  const [studentSearch, setStudentSearch] = useState('');
+  const [companySearch, setCompanySearch] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -275,6 +277,18 @@ export default function AdminDashboard() {
     [students, companies, payments, applications]
   );
 
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter((s) => [s.user?.fullName, s.user?.email, s.student?.schoolName, s.student?.institution, s.student?.district, s.student?.admissionNumber].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [students, studentSearch]);
+
+  const filteredCompanies = useMemo(() => {
+    const q = companySearch.trim().toLowerCase();
+    if (!q) return companies;
+    return companies.filter((c) => [c.user?.fullName, c.user?.email, c.snapshot?.companyName, c.companyName, c.snapshot?.officialEmail, c.snapshot?.district, c.snapshot?.businessRegistrationNumber].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [companies, companySearch]);
+
   const menu = MENU.map((m) =>
     m.key === 'students'
       ? { ...m, count: pendingCounts.students }
@@ -418,14 +432,18 @@ export default function AdminDashboard() {
       {!loading && tab === 'students' && (
         <div className="panel">
           <div className="panel-head">
-            <h3>Student verifications ({students.length})</h3>
+            <h3>Student verifications ({filteredStudents.length} shown)</h3>
+          </div>
+          <div className="field" style={{ maxWidth: 420 }}>
+            <label>Search students, school, district or admission number</label>
+            <input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Search student verification queue" />
           </div>
           <div className="field" style={{ maxWidth: 320 }}>
             <label>Decision note (used when rejecting)</label>
             <input value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Reason or requested information" />
           </div>
           {students.length === 0 && <p className="muted-note">No student verification requests.</p>}
-          {students.map((s) => (
+          {filteredStudents.map((s) => (
             <div className="review-card" key={s.id}>
               <div className="review-head">
                 <div>
@@ -491,14 +509,18 @@ export default function AdminDashboard() {
       {!loading && tab === 'companies' && (
         <div className="panel">
           <div className="panel-head">
-            <h3>Company verifications ({companies.length})</h3>
+            <h3>Company verifications ({filteredCompanies.length} shown)</h3>
+          </div>
+          <div className="field" style={{ maxWidth: 420 }}>
+            <label>Search companies, registration number or district</label>
+            <input value={companySearch} onChange={(e) => setCompanySearch(e.target.value)} placeholder="Search company verification queue" />
           </div>
           <div className="field" style={{ maxWidth: 320 }}>
             <label>Decision note (used when rejecting)</label>
             <input value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Reason or requested information" />
           </div>
           {companies.length === 0 && <p className="muted-note">No company verification requests.</p>}
-          {companies.map((c) => (
+          {filteredCompanies.map((c) => (
             <div className="review-card" key={c.id}>
               <div className="review-head">
                 <div style={{ display: 'flex', gap: 12 }}>
