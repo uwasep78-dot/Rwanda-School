@@ -41,6 +41,8 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const [schools, setSchools] = useState([]);
   const [provinces, setProvinces] = useState([]);
   const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [directoryLoaded, setDirectoryLoaded] = useState(false);
+  const [directoryRequest, setDirectoryRequest] = useState(0);
   const [directoryError, setDirectoryError] = useState('');
   const [schoolSearch, setSchoolSearch] = useState('');
   const [schoolTrades, setSchoolTrades] = useState([]);
@@ -78,15 +80,25 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
     let alive = true;
     setSchools([]);
     setSchoolTrades([]);
-    if (!form.provinceId) return () => { alive = false; };
+    setDirectoryLoaded(false);
+    if (!form.provinceId) {
+      setDirectoryLoading(false);
+      return () => { alive = false; };
+    }
     setDirectoryLoading(true);
     setDirectoryError('');
     geoAPI.schools({ type: 'TVET', provinceId: form.provinceId, limit: 1000 })
-      .then(({ data }) => { if (alive) setSchools(data || []); })
-      .catch(() => { if (alive) setDirectoryError('Schools for this province could not be loaded. Please try again.'); })
+      .then(({ data }) => {
+        if (!alive) return;
+        setSchools(Array.isArray(data) ? data : []);
+        setDirectoryLoaded(true);
+      })
+      .catch(() => {
+        if (alive) setDirectoryError('The institution directory could not be reached. Check your connection and try again.');
+      })
       .finally(() => { if (alive) setDirectoryLoading(false); });
     return () => { alive = false; };
-  }, [form.provinceId]);
+  }, [form.provinceId, directoryRequest]);
 
   const filteredSchools = useMemo(() => {
     const query = schoolSearch.trim().toLocaleLowerCase();
@@ -212,7 +224,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
               <div className="field">
                 <label htmlFor="student-school-search">2. Select your TVET institution</label>
                 <input id="student-school-search" type="search" value={schoolSearch} onChange={(e) => setSchoolSearch(e.target.value)} placeholder="Search schools in your selected province" autoComplete="off" disabled={!form.provinceId} />
-                {form.provinceId && <span className="field-hint">{directoryLoading ? 'Loading institutions…' : `${filteredSchools.length} matching institutions`}</span>}
+                {form.provinceId && <span className="field-hint">{directoryLoading ? 'Loading institutions…' : directoryError ? 'Institution directory unavailable' : directoryLoaded ? `${filteredSchools.length} matching institutions` : ''}</span>}
                 <select required disabled={!form.provinceId || directoryLoading || schools.length === 0} value={form.schoolId} onChange={(e) => {
                   const school = schools.find((item) => item.id === e.target.value);
                   if (school) onSchoolChange(school);
@@ -221,8 +233,15 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   {filteredSchools.map((school) => <option key={school.id} value={school.id}>{school.name}{school.district ? ` · ${school.district}` : ''}</option>)}
                 </select>
                 {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> Institution selected</span>}
-                {directoryError && <span className="field-hint" role="alert">{directoryError}</span>}
-                {form.provinceId && !directoryLoading && !directoryError && schools.length === 0 && <span className="field-hint">No TVET institutions are currently listed for this province. Please contact the platform administrator so the directory can be updated.</span>}
+                {directoryError && (
+                  <span className="field-hint" role="alert">
+                    {directoryError}{' '}
+                    <button type="button" onClick={() => setDirectoryRequest((value) => value + 1)}>
+                      Retry
+                    </button>
+                  </span>
+                )}
+                {form.provinceId && directoryLoaded && !directoryLoading && !directoryError && schools.length === 0 && <span className="field-hint">No TVET institutions are currently listed for this province. Please contact the platform administrator so the directory can be updated.</span>}
                 {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No institution matches that search in this province.</span>}
               </div>
 
