@@ -103,27 +103,38 @@ router.patch("/users/:id/status", ...adminOnly, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// One-time bootstrap is only available when an operator explicitly configures
+// ADMIN_BOOTSTRAP_SECRET in the deployment environment. Never expose a public
+// first-admin creation endpoint in production.
 router.post(
   "/bootstrap",
   [
-    body("fullName").trim().notEmpty(),
+    body("fullName").trim().isLength({ min: 2, max: 100 }),
     body("email").isEmail().normalizeEmail(),
     body("phone").trim().notEmpty(),
-    body("password").isLength({ min: 8 }),
+    body("password").isLength({ min: 12, max: 72 }),
+    body("bootstrapSecret").isString().notEmpty(),
   ],
   handleValidation,
   async (req, res, next) => {
     try {
+      const crypto = require("crypto");
+      const configuredSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
+      const suppliedSecret = String(req.body.bootstrapSecret || "");
+      if (!configuredSecret || Buffer.byteLength(configuredSecret) !== Buffer.byteLength(suppliedSecret) ||
+          !crypto.timingSafeEqual(Buffer.from(configuredSecret), Buffer.from(suppliedSecret))) {
+        return res.status(404).json({ message: "Admin bootstrap is unavailable" });
+      }
       const count = await User.countDocuments({ role: { $in: ["PLATFORM_ADMIN", "ADMIN"] } });
       if (count > 0) return res.status(403).json({ message: "Admin bootstrap is disabled: an admin already exists" });
       const { fullName, email, phone, password } = req.body;
       const normalizedEmail = email.trim().toLowerCase();
       const existing = await User.findOne({ $or: [{ email: normalizedEmail }, { phone: phone.trim() }] });
       if (existing) return res.status(409).json({ message: "Email or phone already registered" });
-      const user = await User.create({ fullName: fullName.trim(), email: normalizedEmail, phone: phone.trim(), passwordHash: await bcrypt.hash(password, 10), role: "PLATFORM_ADMIN", enabled: true });
+      const user = await User.create({ fullName: fullName.trim(), email: normalizedEmail, phone: phone.trim(), passwordHash: await bcrypt.hash(password, 12), role: "PLATFORM_ADMIN", enabled: true });
       await audit(req, { action: "ADMIN_BOOTSTRAPPED", entityType: "User", entityId: user._id, after: { email: normalizedEmail } });
-      res.status(201).json({ id: user._id.toString(), fullName: user.fullName, email: user.email, role: user.role });
-    } catch (err) { next(err); }
+      return res.status(201).json({ id: user._id.toString(), fullName: user.fullName, email: user.email, role: user.role });
+    } catch (err) { return next(err); }
   }
 );
 
