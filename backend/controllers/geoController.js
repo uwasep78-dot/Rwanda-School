@@ -6,6 +6,10 @@ const StudentProfile = require("../models/StudentProfile");
 const CompanyProfile = require("../models/CompanyProfile");
 const Internship = require("../models/Internship");
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function schoolDoc(s) {
   return {
     id: s._id.toString(),
@@ -37,7 +41,7 @@ function schoolDoc(s) {
 
 const provinces = async (req, res, next) => {
   try {
-    const list = await Province.find({ active: true }).sort({ order: 1, name: 1 }).lean();
+    const list = await Province.find({ active: { $ne: false } }).sort({ order: 1, name: 1 }).lean();
     res.json(list.map((p) => ({ id: p._id.toString(), name: p.name, code: p.code, order: p.order })));
   } catch (err) {
     next(err);
@@ -46,7 +50,7 @@ const provinces = async (req, res, next) => {
 
 const districts = async (req, res, next) => {
   try {
-    const filter = { active: true };
+    const filter = { active: { $ne: false } };
     if (req.query.provinceId) filter.provinceId = req.query.provinceId;
     const list = await District.find(filter).sort({ order: 1, name: 1 }).lean();
     res.json(list.map((d) => ({
@@ -64,18 +68,47 @@ const districts = async (req, res, next) => {
 const schools = async (req, res, next) => {
   try {
     const filter = { active: true };
-    if (req.query.provinceId) filter.provinceId = req.query.provinceId;
-    if (req.query.districtId) filter.districtId = req.query.districtId;
+    const conditions = [];
+
+    // Older school records may have a province name or district but no provinceId.
+    // Match all supported representations so the same directory is visible to every user.
+    if (req.query.provinceId) {
+      const [province, districts] = await Promise.all([
+        Province.findById(req.query.provinceId).select("name").lean(),
+        District.find({ provinceId: req.query.provinceId, active: true }).select("name").lean(),
+      ]);
+      const provinceMatches = [{ provinceId: req.query.provinceId }];
+      if (province && province.name) {
+        provinceMatches.push({ provinceName: new RegExp("^" + escapeRegex(province.name) + "$", "i") });
+      }
+      const districtNames = districts.map((district) => district.name).filter(Boolean);
+      const districtIds = districts.map((district) => district._id);
+      if (districtNames.length) provinceMatches.push({ district: { $in: districtNames } });
+      if (districtIds.length) provinceMatches.push({ districtId: { $in: districtIds } });
+      conditions.push({ $or: provinceMatches });
+    }
+
+    if (req.query.districtId) conditions.push({ districtId: req.query.districtId });
+
     if (req.query.type === "TVET") {
-      filter.$or = [{ institutionType: "TVET" }, { institutionType: { $exists: false } }];
+      conditions.push({ $or: [{ institutionType: "TVET" }, { institutionType: { $exists: false } }] });
     }
+
     if (req.query.q) {
-      const escaped = req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const query = new RegExp(escaped, "i");
-      const search = { $or: [{ name: query }, { district: query }, { provinceName: query }, { code: query }, { officialIdentifier: query }] };
-      if (filter.$or) { filter.$and = [{ $or: filter.$or }, search]; delete filter.$or; }
-      else Object.assign(filter, search);
+      const query = new RegExp(escapeRegex(req.query.q), "i");
+      conditions.push({
+        $or: [
+          { name: query },
+          { district: query },
+          { provinceName: query },
+          { code: query },
+          { officialIdentifier: query },
+        ],
+      });
     }
+
+    if (conditions.length) filter.$and = conditions;
+
     const requestedLimit = Number.parseInt(req.query.limit, 10);
     const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 1000) : 1000;
     const list = await School.find(filter).sort({ name: 1 }).limit(limit).lean();
@@ -129,7 +162,7 @@ const adminDirectory = async (req, res, next) => {
     if (req.query.districtId) filter.districtId = req.query.districtId;
     if (req.query.status === "active") filter.active = true;
     if (req.query.status === "inactive") filter.active = false;
-    if (req.query.q) filter.name = new RegExp(req.query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    if (req.query.q) filter.name = new RegExp(escapeRegex(req.query.q), "i");
     const list = await School.find(filter).sort({ provinceName: 1, name: 1 }).limit(500).lean();
     const out = [];
     for (const s of list) {
