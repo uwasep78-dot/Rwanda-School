@@ -63,12 +63,15 @@ export default function AdminDashboard() {
   const [fileCategory, setFileCategory] = useState('');
 
   const [decisionNote, setDecisionNote] = useState('');
+  const [assistReviews, setAssistReviews] = useState({});
+  const [studentSearch, setStudentSearch] = useState('');
+  const [companySearch, setCompanySearch] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps] = await Promise.all([
+      const [st, stu, com, pay, subs, vac, sch, usr, act, tvet, apps, fil] = await Promise.all([
         adminAPI.stats().catch(() => ({ data: null })),
         adminAPI.studentVerifications().catch(() => ({ data: [] })),
         adminAPI.companyVerifications().catch(() => ({ data: [] })),
@@ -99,7 +102,7 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fileCategory]);
 
   useEffect(() => {
     loadAll();
@@ -133,6 +136,19 @@ export default function AdminDashboard() {
       setError(apiError(err, 'Decision failed'));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function runVerificationAssist(v, kind) {
+    const key = `${kind}:${v.id}`;
+    setAssistReviews((current) => ({ ...current, [key]: { loading: true } }));
+    try {
+      const { data } = kind === 'student'
+        ? await adminAPI.assistStudentVerification(v.id)
+        : await adminAPI.assistCompanyVerification(v.id);
+      setAssistReviews((current) => ({ ...current, [key]: { loading: false, data } }));
+    } catch (err) {
+      setAssistReviews((current) => ({ ...current, [key]: { loading: false, error: apiError(err, 'Assisted review unavailable') } }));
     }
   }
 
@@ -260,6 +276,18 @@ export default function AdminDashboard() {
     }),
     [students, companies, payments, applications]
   );
+
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter((s) => [s.user?.fullName, s.user?.email, s.student?.schoolName, s.student?.institution, s.student?.district, s.student?.admissionNumber].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [students, studentSearch]);
+
+  const filteredCompanies = useMemo(() => {
+    const q = companySearch.trim().toLowerCase();
+    if (!q) return companies;
+    return companies.filter((c) => [c.user?.fullName, c.user?.email, c.snapshot?.companyName, c.companyName, c.snapshot?.officialEmail, c.snapshot?.district, c.snapshot?.businessRegistrationNumber].some((v) => String(v || '').toLowerCase().includes(q)));
+  }, [companies, companySearch]);
 
   const menu = MENU.map((m) =>
     m.key === 'students'
@@ -404,14 +432,18 @@ export default function AdminDashboard() {
       {!loading && tab === 'students' && (
         <div className="panel">
           <div className="panel-head">
-            <h3>Student verifications ({students.length})</h3>
+            <h3>Student verifications ({filteredStudents.length} shown)</h3>
+          </div>
+          <div className="field" style={{ maxWidth: 420 }}>
+            <label>Search students, school, district or admission number</label>
+            <input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Search student verification queue" />
           </div>
           <div className="field" style={{ maxWidth: 320 }}>
             <label>Decision note (used when rejecting)</label>
             <input value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Reason or requested information" />
           </div>
           {students.length === 0 && <p className="muted-note">No student verification requests.</p>}
-          {students.map((s) => (
+          {filteredStudents.map((s) => (
             <div className="review-card" key={s.id}>
               <div className="review-head">
                 <div>
@@ -433,6 +465,9 @@ export default function AdminDashboard() {
                 )}
                 {s.status === 'PENDING' && (
                   <>
+                    <button className="btn btn-outline-dark btn-sm" disabled={assistReviews[`student:${s.id}`]?.loading} onClick={() => runVerificationAssist(s, 'student')}>
+                      {assistReviews[`student:${s.id}`]?.loading ? 'Checking…' : 'AI-assisted checks'}
+                    </button>
                     <button className="btn btn-green btn-sm" disabled={busy} onClick={() => decideStudent(s, 'APPROVED')}>
                       <Check size={14} /> Approve
                     </button>
@@ -445,6 +480,16 @@ export default function AdminDashboard() {
                   </>
                 )}
               </div>
+              {assistReviews[`student:${s.id}`]?.data && (
+                <div className="muted-note" style={{ marginTop: 10, padding: 12, background: '#f4f7fb', borderRadius: 8 }}>
+                  <b>Decision support — not an approval</b>
+                  <p>{assistReviews[`student:${s.id}`].data.notice}</p>
+                  <p>Local checks: {Object.entries(assistReviews[`student:${s.id}`].data.checks || {}).map(([k,v]) => `${k}: ${v ? 'yes' : 'no'}`).join(' · ')}</p>
+                  <p>{assistReviews[`student:${s.id}`].data.ai?.summary}</p>
+                  {(assistReviews[`student:${s.id}`].data.ai?.flags || []).map((flag, i) => <p key={i}>Flag: {flag}</p>)}
+                </div>
+              )}
+              {assistReviews[`student:${s.id}`]?.error && <p className="form-error">{assistReviews[`student:${s.id}`].error}</p>}
               {s.history && s.history.length > 0 && (
                 <div className="timeline" style={{ marginTop: 12 }}>
                   {s.history.slice(-3).map((h, i) => (
@@ -464,14 +509,18 @@ export default function AdminDashboard() {
       {!loading && tab === 'companies' && (
         <div className="panel">
           <div className="panel-head">
-            <h3>Company verifications ({companies.length})</h3>
+            <h3>Company verifications ({filteredCompanies.length} shown)</h3>
+          </div>
+          <div className="field" style={{ maxWidth: 420 }}>
+            <label>Search companies, registration number or district</label>
+            <input value={companySearch} onChange={(e) => setCompanySearch(e.target.value)} placeholder="Search company verification queue" />
           </div>
           <div className="field" style={{ maxWidth: 320 }}>
             <label>Decision note (used when rejecting)</label>
             <input value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Reason or requested information" />
           </div>
           {companies.length === 0 && <p className="muted-note">No company verification requests.</p>}
-          {companies.map((c) => (
+          {filteredCompanies.map((c) => (
             <div className="review-card" key={c.id}>
               <div className="review-head">
                 <div style={{ display: 'flex', gap: 12 }}>
@@ -499,6 +548,9 @@ export default function AdminDashboard() {
                 )}
                 {c.status === 'PENDING' && (
                   <>
+                    <button className="btn btn-outline-dark btn-sm" disabled={assistReviews[`company:${c.id}`]?.loading} onClick={() => runVerificationAssist(c, 'company')}>
+                      {assistReviews[`company:${c.id}`]?.loading ? 'Checking…' : 'AI-assisted checks'}
+                    </button>
                     <button className="btn btn-green btn-sm" disabled={busy} onClick={() => decideCompany(c, 'APPROVED')}>
                       <Check size={14} /> Approve
                     </button>
@@ -511,6 +563,16 @@ export default function AdminDashboard() {
                   </>
                 )}
               </div>
+              {assistReviews[`company:${c.id}`]?.data && (
+                <div className="muted-note" style={{ marginTop: 10, padding: 12, background: '#f4f7fb', borderRadius: 8 }}>
+                  <b>Decision support — not an approval</b>
+                  <p>{assistReviews[`company:${c.id}`].data.notice}</p>
+                  <p>Local checks: {Object.entries(assistReviews[`company:${c.id}`].data.checks || {}).map(([k,v]) => `${k}: ${v ? 'yes' : 'no'}`).join(' · ')}</p>
+                  <p>{assistReviews[`company:${c.id}`].data.ai?.summary}</p>
+                  {(assistReviews[`company:${c.id}`].data.ai?.flags || []).map((flag, i) => <p key={i}>Flag: {flag}</p>)}
+                </div>
+              )}
+              {assistReviews[`company:${c.id}`]?.error && <p className="form-error">{assistReviews[`company:${c.id}`].error}</p>}
             </div>
           ))}
         </div>

@@ -160,43 +160,35 @@ const studentResubmit = async (req, res, next) => {
 
 const adminList = async (req, res, next) => {
   try {
-    const { status } = req.query;
+    const { status, q } = req.query;
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
     const filter = {};
     if (status && status !== "ALL") filter.status = String(status).toUpperCase();
+    if (q && String(q).trim()) {
+      const escaped = String(q).trim().slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = new RegExp(escaped, "i");
+      filter.$or = ["snapshot.schoolName", "snapshot.institution", "snapshot.admissionNumber", "snapshot.district", "snapshot.province", "snapshot.trade"].map((field) => ({ [field]: match }));
+    }
     const verifications = await StudentVerification.find(filter)
       .populate("studentId")
       .populate("userId", "fullName email phone role")
       .sort({ createdAt: -1 })
-      .limit(300)
+      .skip((page - 1) * limit)
+      .limit(limit)
       .lean();
-
-    res.json(
-      verifications.map((v) => ({
-        ...serialiseVerification(v),
-        student: v.studentId
-          ? {
-              id: v.studentId._id.toString(),
-              institution: v.studentId.institution,
-              schoolName: v.studentId.schoolName,
-              schoolCode: v.studentId.schoolCode,
-              province: v.studentId.province,
-              district: v.studentId.district,
-              admissionNumber: v.studentId.admissionNumber,
-              educationLevel: v.studentId.educationLevel,
-              trade: v.studentId.trade,
-              academicYear: v.studentId.academicYear,
-            }
-          : null,
-        user: v.userId
-          ? { id: v.userId._id.toString(), fullName: v.userId.fullName, email: v.userId.email, phone: v.userId.phone }
-          : null,
-      }))
-    );
-  } catch (err) {
-    next(err);
-  }
+    res.json(verifications.map((v) => ({
+      ...serialiseVerification(v),
+      student: v.studentId ? {
+        id: v.studentId._id.toString(), institution: v.studentId.institution, schoolName: v.studentId.schoolName,
+        schoolCode: v.studentId.schoolCode, province: v.studentId.province, district: v.studentId.district,
+        admissionNumber: v.studentId.admissionNumber, educationLevel: v.studentId.educationLevel,
+        trade: v.studentId.trade, academicYear: v.studentId.academicYear,
+      } : null,
+      user: v.userId ? { id: v.userId._id.toString(), fullName: v.userId.fullName, email: v.userId.email, phone: v.userId.phone } : null,
+    })));
+  } catch (err) { next(err); }
 };
-
 const adminDetail = async (req, res, next) => {
   try {
     const verification = await StudentVerification.findById(req.params.id).populate("studentId").populate("userId", "fullName email phone role").lean();
