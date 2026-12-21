@@ -485,21 +485,24 @@ async function requestPasswordReset(req, res, next) {
       const baseUrl = String(process.env.APP_BASE_URL || process.env.CLIENT_ORIGIN || "https://rwanda-interconnect.web.app");
       const normalizedBaseUrl = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
       const resetUrl = `${normalizedBaseUrl}/forgot-password?token=${rawToken}`;
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: process.env.MAIL_FROM,
-          to: [user.email],
-          subject: "Reset your InternConnect Rwanda password",
-          html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#14243b"><h2>Password reset request</h2><p>We received a request to reset the password for your InternConnect Rwanda account.</p><p><a href="${resetUrl}" style="display:inline-block;background:#1d6fe0;color:#fff;text-decoration:none;padding:13px 20px;border-radius:8px">Reset password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>`,
-          text: `Reset your InternConnect Rwanda password: ${resetUrl}\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.`,
-        }),
-      });
-      if (!response.ok) {
-        const detail = await response.text();
-        console.error("[auth.password-reset] email delivery failed", response.status, detail.slice(0, 300));
-        return res.json({ message: "If an account matches that email, a password reset link will be sent shortly." });
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: process.env.MAIL_FROM,
+            to: [user.email],
+            subject: "Reset your InternConnect Rwanda password",
+            html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#14243b"><h2>Password reset request</h2><p>We received a request to reset the password for your InternConnect Rwanda account.</p><p><a href="${resetUrl}" style="display:inline-block;background:#1d6fe0;color:#fff;text-decoration:none;padding:13px 20px;border-radius:8px">Reset password</a></p><p>This link expires in 30 minutes and can only be used once. If you did not request this, you can ignore this email.</p></div>`,
+            text: `Reset your InternConnect Rwanda password: ${resetUrl}\nThis link expires in 30 minutes and can only be used once. If you did not request this, ignore this email.`,
+          }),
+        });
+        if (!response.ok) {
+          const detail = await response.text();
+          console.error("[auth.password-reset] email delivery failed", response.status, detail.slice(0, 300));
+        }
+      } catch (deliveryError) {
+        console.error("[auth.password-reset] email delivery unavailable", deliveryError?.name || "Error");
       }
     }
 
