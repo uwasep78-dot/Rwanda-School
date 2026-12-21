@@ -68,7 +68,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
       .then(([t, p]) => {
         if (!alive) return;
         setTrades(t.data || []);
-        setProvinces(p.data || []);
+        const availableProvinces = Array.isArray(p.data) ? p.data : [];
+        setProvinces(availableProvinces);
+        if (availableProvinces.length === 0) setDirectoryError('The province list is currently empty. Please contact the platform administrator to restore the Rwanda province directory.');
       })
       .catch(() => {
         if (alive) setDirectoryError('We could not load the province list. Please refresh and try again.');
@@ -220,6 +222,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   <option value="">Choose your province</option>
                   {provinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}
                 </select>
+                {provinces.length === 0 && directoryError && <span className="field-hint" role="alert">{directoryError}</span>}
               </div>
               <div className="field">
                 <label htmlFor="student-school-search">2. Select your TVET institution</label>
