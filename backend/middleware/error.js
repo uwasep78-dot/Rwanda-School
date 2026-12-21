@@ -15,8 +15,13 @@ const errorHandler = (err, req, res, next) => {
   }
   const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
   if (status >= 500) {
+    // Keep request payloads and credentials out of logs; capture the server-side
+    // exception so production failures can be diagnosed without exposing details
+    // to the browser response.
     console.error("Unhandled request error:", {
       name: err?.name || "Error",
+      message: err?.message || "Unknown server error",
+      stack: err?.stack || null,
       method: req.method,
       path: req.path,
       status,
