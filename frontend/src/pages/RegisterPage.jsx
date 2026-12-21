@@ -143,7 +143,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
         navigate(user.home || '/student');
       }
     } catch (err) {
-      setError(err && err.message ? err.message : apiError(err, 'Registration failed. Try again.'));
+      setError(apiError(err, 'Registration failed. Try again.'));
     } finally {
       setBusy(false);
     }
