@@ -14,6 +14,7 @@ const EMPTY = {
   phone: '',
   password: '',
   confirm: '',
+  provinceId: '',
   schoolId: '',
   schoolCode: '',
   admissionNumber: '',
@@ -38,6 +39,9 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const [form, setForm] = useState(EMPTY);
   const [trades, setTrades] = useState([]);
   const [schools, setSchools] = useState([]);
+  const [provinces, setProvinces] = useState([]);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+  const [directoryError, setDirectoryError] = useState('');
   const [schoolSearch, setSchoolSearch] = useState('');
   const [schoolTrades, setSchoolTrades] = useState([]);
   const [studentIdFile, setStudentIdFile] = useState(null);
@@ -49,7 +53,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
   function onSchoolChange(school) {
-    setForm((f) => ({ ...f, schoolId: school.id, schoolCode: school.code, provinceId: school.provinceId || '', districtId: school.districtId || '', tradeId: '', trade: '' }));
+    setForm((f) => ({ ...f, schoolId: school.id, schoolCode: school.code, provinceId: school.provinceId || f.provinceId, districtId: school.districtId || '', tradeId: '', trade: '' }));
     setSchoolTrades(school.trades || []);
   }
   function onTradeChange(trade) {
@@ -57,19 +61,32 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   }
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [t, schoolList] = await Promise.all([
-          tradeAPI.list().catch(() => ({ data: [] })),
-          geoAPI.schools({ type: 'TVET', limit: 1000 }).catch(() => ({ data: [] })),
-        ]);
+    let alive = true;
+    Promise.all([tradeAPI.list().catch(() => ({ data: [] })), geoAPI.provinces()])
+      .then(([t, p]) => {
+        if (!alive) return;
         setTrades(t.data || []);
-        setSchools(schoolList.data || []);
-      } catch {
-        /* Keep the form available if directory loading needs a retry. */
-      }
-    })();
+        setProvinces(p.data || []);
+      })
+      .catch(() => {
+        if (alive) setDirectoryError('We could not load the province list. Please refresh and try again.');
+      });
+    return () => { alive = false; };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    setSchools([]);
+    setSchoolTrades([]);
+    if (!form.provinceId) return () => { alive = false; };
+    setDirectoryLoading(true);
+    setDirectoryError('');
+    geoAPI.schools({ type: 'TVET', provinceId: form.provinceId, limit: 1000 })
+      .then(({ data }) => { if (alive) setSchools(data || []); })
+      .catch(() => { if (alive) setDirectoryError('Schools for this province could not be loaded. Please try again.'); })
+      .finally(() => { if (alive) setDirectoryLoading(false); });
+    return () => { alive = false; };
+  }, [form.provinceId]);
 
   const filteredSchools = useMemo(() => {
     const query = schoolSearch.trim().toLocaleLowerCase();
@@ -183,27 +200,35 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
               </div>
 
               <div className="field">
-                <label htmlFor="student-school-search">Find your TVET institution</label>
-                <input id="student-school-search" type="search" value={schoolSearch} onChange={(e) => setSchoolSearch(e.target.value)} placeholder="Search by institution name, district, province or code" autoComplete="off" />
-                <span className="field-hint">{filteredSchools.length} matching institutions in the current directory.</span>
-                <select required value={form.schoolId} onChange={(e) => {
+                <label htmlFor="student-province">1. Select your province</label>
+                <select id="student-province" required value={form.provinceId} onChange={(e) => {
+                  setForm((f) => ({ ...f, provinceId: e.target.value, schoolId: '', schoolCode: '', districtId: '', tradeId: '', trade: '' }));
+                  setSchoolSearch('');
+                }}>
+                  <option value="">Choose your province</option>
+                  {provinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="student-school-search">2. Select your TVET institution</label>
+                <input id="student-school-search" type="search" value={schoolSearch} onChange={(e) => setSchoolSearch(e.target.value)} placeholder="Search schools in your selected province" autoComplete="off" disabled={!form.provinceId} />
+                {form.provinceId && <span className="field-hint">{directoryLoading ? 'Loading institutions…' : `${filteredSchools.length} matching institutions`}</span>}
+                <select required disabled={!form.provinceId || directoryLoading || schools.length === 0} value={form.schoolId} onChange={(e) => {
                   const school = schools.find((item) => item.id === e.target.value);
                   if (school) onSchoolChange(school);
                 }}>
-                  <option value="">Select your school</option>
-                  {filteredSchools.map((school) => (
-                    <option key={school.id} value={school.id}>
-                      {school.name}{school.district ? ` · ${school.district}` : ''}{school.provinceName ? ` · ${school.provinceName}` : ''}
-                    </option>
-                  ))}
+                  <option value="">{!form.provinceId ? 'Choose a province first' : directoryLoading ? 'Loading institutions…' : 'Choose your institution'}</option>
+                  {filteredSchools.map((school) => <option key={school.id} value={school.id}>{school.name}{school.district ? ` · ${school.district}` : ''}</option>)}
                 </select>
-                {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> School selected</span>}
-                {!schools.length && <span className="field-hint">The TVET directory is loading or unavailable. Refresh and try again.</span>}\n                {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No matching school is in the current platform directory. The national directory import is still pending official source data; do not select a different school.</span>}
+                {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> Institution selected</span>}
+                {directoryError && <span className="field-hint" role="alert">{directoryError}</span>}
+                {form.provinceId && !directoryLoading && !directoryError && schools.length === 0 && <span className="field-hint">No TVET institutions are currently listed for this province. Please contact the platform administrator so the directory can be updated.</span>}
+                {schools.length > 0 && filteredSchools.length === 0 && <span className="field-hint">No institution matches that search in this province.</span>}
               </div>
 
               <div className="field-row">
                 <div className="field">
-                  <label>Trade / combination</label>
+                  <label>3. Choose your trade / course</label>
                   {schoolTrades.length > 0 ? (
                     <select required disabled={!form.schoolId} value={form.tradeId || form.trade} onChange={(e) => {
                       const found = schoolTrades.find((t) => t.tradeId === e.target.value || t.name === e.target.value);
@@ -217,7 +242,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                       ))}
                     </select>
                   ) : trades.length > 0 ? (
-                    <select required value={form.trade} onChange={(e) => {
+                    <select required disabled={!form.schoolId} value={form.trade} onChange={(e) => {
                       const t = trades.find((x) => x.name === e.target.value);
                       setForm((f) => ({ ...f, trade: e.target.value, tradeId: t ? (t._id || t.id) : '' }));
                     }}>
@@ -229,12 +254,12 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                       ))}
                     </select>
                   ) : (
-                    <input required placeholder="e.g. Software Development" value={form.trade} onChange={(e) => set('trade', e.target.value)} />
+                    <input required disabled={!form.schoolId} placeholder="Enter your course / specialization" value={form.trade} onChange={(e) => set('trade', e.target.value)} />
                   )}
                 </div>
                 <div className="field">
-                  <label>Education level</label>
-                  <select required value={form.educationLevel} onChange={(e) => set('educationLevel', e.target.value)}>
+                  <label>4. Education level</label>
+                  <select required disabled={!form.schoolId} value={form.educationLevel} onChange={(e) => set('educationLevel', e.target.value)}>
                     {availableLevels.map((level) => (
                       <option key={level}>{level}</option>
                     ))}
@@ -243,7 +268,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
               </div>
 
               <div className="field">
-                <label>Student registration / admission number</label>
+                <label>5. Student registration / admission number</label>
                 <input required maxLength={80} placeholder="e.g. 2024/CS/01234" value={form.admissionNumber} onChange={(e) => set('admissionNumber', e.target.value)} />
               </div>
 
