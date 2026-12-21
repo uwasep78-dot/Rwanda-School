@@ -21,7 +21,7 @@ export default function DocumentViewer({ doc, onClose, canDownload = true }) {
   const downloadUrl = rawDownload && rawDownload.startsWith('/') ? `${FILE_BASE}${rawDownload}` : rawDownload;
   const mimeType = (doc && doc.mimeType || '').toLowerCase();
   const name = doc && doc.name || 'document';
-  const previewable = isImage(mimeType) || isPdf(mimeType) || mimeType === 'image/svg+xml' || /\\.svg(\\?|$)/i.test(name);
+  const previewable = isImage(mimeType) || isPdf(mimeType) || mimeType === 'image/svg+xml' || /\.svg(\?|$)/i.test(name);
 
   useEffect(() => {
     let objectUrl;
