@@ -7,6 +7,13 @@ import SiteHeader from '../components/SiteHeader';
 import FileDrop from '../components/FileDrop';
 
 const EDUCATION_LEVELS = ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'];
+const RWANDA_DISTRICTS = [
+  'Bugesera', 'Burera', 'Gakenke', 'Gasabo', 'Gatsibo', 'Gicumbi', 'Gisagara', 'Huye',
+  'Kamonyi', 'Karongi', 'Kayonza', 'Kicukiro', 'Kirehe', 'Muhanga', 'Musanze',
+  'Ngoma', 'Ngororero', 'Nyabihu', 'Nyagatare', 'Nyamagabe', 'Nyamasheke', 'Nyanza',
+  'Nyarugenge', 'Nyaruguru', 'Rubavu', 'Ruhango', 'Rulindo', 'Rusizi', 'Rutsiro',
+  'Rwamagana',
+];
 
 const EMPTY = {
   fullName: '',
@@ -40,6 +47,8 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
   const [trades, setTrades] = useState([]);
   const [schools, setSchools] = useState([]);
   const [provinces, setProvinces] = useState([]);
+  const [provincesLoading, setProvincesLoading] = useState(true);
+  const [provinceRequest, setProvinceRequest] = useState(0);
   const [directoryLoading, setDirectoryLoading] = useState(false);
   const [directoryLoaded, setDirectoryLoaded] = useState(false);
   const [directoryRequest, setDirectoryRequest] = useState(0);
@@ -64,19 +73,24 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([tradeAPI.list().catch(() => ({ data: [] })), geoAPI.provinces()])
-      .then(([t, p]) => {
+    setProvincesLoading(true);
+    setDirectoryError('');
+    tradeAPI.list()
+      .then(({ data }) => { if (alive) setTrades(Array.isArray(data) ? data : []); })
+      .catch(() => { if (alive) setTrades([]); });
+    geoAPI.provinces()
+      .then(({ data }) => {
         if (!alive) return;
-        setTrades(t.data || []);
-        const availableProvinces = Array.isArray(p.data) ? p.data : [];
+        const availableProvinces = Array.isArray(data) ? data : [];
         setProvinces(availableProvinces);
         if (availableProvinces.length === 0) setDirectoryError('The province list is currently empty. Please contact the platform administrator to restore the Rwanda province directory.');
       })
       .catch(() => {
-        if (alive) setDirectoryError('We could not load the province list. Please refresh and try again.');
-      });
+        if (alive) setDirectoryError('We could not load the province list. Check your connection and try again.');
+      })
+      .finally(() => { if (alive) setProvincesLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [provinceRequest]);
 
   useEffect(() => {
     let alive = true;
@@ -215,14 +229,26 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
 
               <div className="field">
                 <label htmlFor="student-province">1. Select your province</label>
-                <select id="student-province" required value={form.provinceId} onChange={(e) => {
+                <select id="student-province" required disabled={provincesLoading} value={form.provinceId} onChange={(e) => {
                   setForm((f) => ({ ...f, provinceId: e.target.value, schoolId: '', schoolCode: '', districtId: '', tradeId: '', trade: '' }));
                   setSchoolSearch('');
                 }}>
-                  <option value="">Choose your province</option>
+                  <option value="">{provincesLoading ? 'Loading provinces…' : 'Choose your province'}</option>
                   {provinces.map((province) => <option key={province.id} value={province.id}>{province.name}</option>)}
                 </select>
-                {provinces.length === 0 && directoryError && <span className="field-hint" role="alert">{directoryError}</span>}
+                {provinces.length === 0 && directoryError && (
+                  <span className="field-hint" role="alert">
+                    {directoryError}{' '}
+                    <button
+                      type="button"
+                      className="btn btn-outline-dark btn-sm"
+                      disabled={provincesLoading}
+                      onClick={() => setProvinceRequest((value) => value + 1)}
+                    >
+                      Retry
+                    </button>
+                  </span>
+                )}
               </div>
               <div className="field">
                 <label htmlFor="student-school-search">2. Select your TVET institution</label>
@@ -236,10 +262,10 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   {filteredSchools.map((school) => <option key={school.id} value={school.id}>{school.name}{school.district ? ` · ${school.district}` : ''}</option>)}
                 </select>
                 {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> Institution selected</span>}
-                {directoryError && (
+                {directoryError && form.provinceId && (
                   <span className="field-hint" role="alert">
                     {directoryError}{' '}
-                    <button type="button" onClick={() => setDirectoryRequest((value) => value + 1)}>
+                    <button type="button" className="btn btn-outline-dark btn-sm" disabled={directoryLoading} onClick={() => setDirectoryRequest((value) => value + 1)}>
                       Retry
                     </button>
                   </span>
@@ -343,7 +369,7 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                 <label>District (optional)</label>
                 <select value={form.district} onChange={(e) => set('district', e.target.value)}>
                   <option value="">Select district</option>
-                  {['Gasabo', 'Kicukiro', 'Nyarugenge', 'Musanze', 'Rubavu', 'Rusizi', 'Huye', 'Bugesera', 'Rwamagana', 'Ngoma', 'Kayonza', 'Gatsibo', 'Nyagatare', 'Gicumbi', 'Rulindo', 'Gakenke', 'Burera', 'Ngororero', 'Karongi', 'Nyamasheke', 'Rutsiro', 'Nyanza', 'Gisagara', 'Nyaruguru', 'Kamonyi', 'Muhanga', 'Ruhango', 'Kirehe'].map((d) => (
+                  {RWANDA_DISTRICTS.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
                 </select>
