@@ -5,10 +5,11 @@
  *  - Rwanda TVET Board (RTB) "TVET Programs and TVET Opportunities" (rtb.gov.rw)
  *  - MINEDUC/WDA "List of Accredited and Re-Acredited TVET Schools" (mineduc.gov.rw)
  *  - Rwanda Polytechnic constituent colleges (rp.ac.rw)
+ *  - RTB/MINEDUC official TVET Schools Map (snapshotted in tvetInstitutions.json)
  *
- * This curated seed catalogue is not the complete national register. Existing
- * `code` values are Interconnect internal identifiers, not government-issued
- * school identifiers. Official identifiers belong in `officialIdentifier`.
+ * `SCHOOLS` is the trade-enriched subset; the official map snapshot supplies
+ * national district coverage. Existing `code` values are Interconnect internal
+ * identifiers, not government-issued school identifiers.
  */
 
 const PROVINCES = [
@@ -124,9 +125,9 @@ const SCHOOLS = [
   {
     name: "IPRC Kigali",
     code: "TVET-KIG-0001",
-    district: "Gasabo",
-    sector: "Kicukiro",
-    location: "KG 11 Ave, Kigali",
+    district: "Kicukiro",
+    sector: "Niboye",
+    location: "Niboye, Kicukiro",
     ownership: "PUBLIC",
     trades: [
       { name: "Software Development", levels: ["Level 5"] },
@@ -747,4 +748,39 @@ const SCHOOLS = [
   },
 ];
 
-module.exports = { PROVINCES, DISTRICTS, TRADES, SCHOOLS, LEVELS };
+const CURATED_OFFICIAL_IDS = {
+  "TVET-KIG-0001": "130906",
+  "TVET-KIG-0003": "130222",
+  "TVET-KIG-0004": "110916",
+  "TVET-KIG-0005": "121005",
+  "TVET-NOR-0004": "440321",
+  "TVET-NOR-0005": "421917",
+  "TVET-NOR-0006": "410304",
+  "TVET-NOR-0007": "452102",
+  "TVET-SOU-0004": "241409",
+  "TVET-SOU-0005": "210129",
+  "TVET-SOU-0006": "210201",
+  "TVET-SOU-0007": "260413",
+  "TVET-SOU-0008": "260215",
+  "TVET-SOU-0009": "280115",
+  "TVET-SOU-0010": "231005",
+  "TVET-SOU-0011": "270846",
+  "TVET-SOU-0012": "270120",
+  "TVET-EAS-0002": "560504",
+  "TVET-EAS-0003": "530620",
+  "TVET-EAS-0004": "570906",
+  "TVET-EAS-0005": "571007",
+  "TVET-EAS-0006": "571309",
+  "TVET-EAS-0007": "550201",
+  "TVET-EAS-0009": "530211",
+  "TVET-WES-0001": "310127",
+  "TVET-WES-0002": "331021",
+  "TVET-WES-0003": "330422",
+  "TVET-WES-0004": "320108",
+  "TVET-WES-0005": "320706",
+  "TVET-WES-0007": "350604",
+  "TVET-WES-0008": "360501",
+  "TVET-WES-0009": "341008",
+};
+
+module.exports = { PROVINCES, DISTRICTS, TRADES, SCHOOLS, LEVELS, CURATED_OFFICIAL_IDS };

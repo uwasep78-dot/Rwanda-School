@@ -18,6 +18,7 @@ function schoolDoc(s) {
     officialIdentifier: s.officialIdentifier || null,
     institutionType: s.institutionType || "TVET",
     directoryType: s.directoryType || null,
+    directoryCategory: s.directoryCategory || null,
     directorySource: s.directorySource || null,
     directorySourceUrl: s.directorySourceUrl || null,
     directoryLastVerifiedAt: s.directoryLastVerifiedAt || null,
@@ -163,12 +164,16 @@ const adminDirectory = async (req, res, next) => {
     if (req.query.status === "active") filter.active = true;
     if (req.query.status === "inactive") filter.active = false;
     if (req.query.q) filter.name = new RegExp(escapeRegex(req.query.q), "i");
-    const list = await School.find(filter).sort({ provinceName: 1, name: 1 }).limit(500).lean();
-    const out = [];
-    for (const s of list) {
-      const studentCount = await StudentProfile.countDocuments({ schoolId: s._id });
-      out.push({ ...schoolDoc(s), studentCount });
-    }
+    const list = await School.find(filter).sort({ provinceName: 1, name: 1 }).limit(1000).lean();
+    const studentCounts = await StudentProfile.aggregate([
+      { $match: { schoolId: { $in: list.map((school) => school._id) } } },
+      { $group: { _id: "$schoolId", count: { $sum: 1 } } },
+    ]);
+    const countsBySchool = new Map(studentCounts.map((entry) => [entry._id.toString(), entry.count]));
+    const out = list.map((school) => ({
+      ...schoolDoc(school),
+      studentCount: countsBySchool.get(school._id.toString()) || 0,
+    }));
     res.json(out);
   } catch (err) {
     next(err);

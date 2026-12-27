@@ -817,8 +817,8 @@ export default function AdminDashboard() {
             </a>
           </div>
           <p className="muted-note" style={{ marginBottom: 12 }}>
-            Codes follow the format <code className="code-chip">TVET-&lt;PROV&gt;-NNNN</code> and are unique per school. Rotate a code to
-            invalidate the previous one immediately. Schools belong to a province and district.
+            Each institution has a unique verification code. Rotate a code to invalidate the previous one immediately.
+            The directory includes standalone TVET schools and TVET wings from the official RTB map.
           </p>
           {schools.length === 0 && <p className="muted-note">No schools registered.</p>}
           {schools.length > 0 && (
@@ -842,6 +842,11 @@ export default function AdminDashboard() {
                       <td>
                         <b>{s.name}</b>
                         {s.ownership && <span className="muted-note" style={{ display: 'block' }}>{s.ownership}</span>}
+                        {(s.directoryCategory || s.directoryType) && (
+                          <span className="muted-note" style={{ display: 'block' }}>
+                            {[s.directoryCategory, s.directoryType].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
                       </td>
                       <td>{s.provinceName || '—'}</td>
                       <td>{s.district || '—'}</td>

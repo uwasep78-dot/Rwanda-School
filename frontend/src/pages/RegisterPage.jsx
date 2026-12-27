@@ -259,7 +259,14 @@ export default function RegisterPage({ initialRole = 'student' } = {}) {
                   if (school) onSchoolChange(school);
                 }}>
                   <option value="">{!form.provinceId ? 'Choose a province first' : directoryLoading ? 'Loading institutions…' : 'Choose your institution'}</option>
-                  {filteredSchools.map((school) => <option key={school.id} value={school.id}>{school.name}{school.district ? ` · ${school.district}` : ''}</option>)}
+                  {filteredSchools.map((school) => (
+                    <option key={school.id} value={school.id}>
+                      {school.name}
+                      {school.district ? ` · ${school.district}` : ''}
+                      {school.directoryCategory ? ` · ${school.directoryCategory}` : ''}
+                      {school.directoryType ? ` · ${school.directoryType}` : ''}
+                    </option>
+                  ))}
                 </select>
                 {form.schoolId && <span className="ok-note"><CheckCircle2 size={14} /> Institution selected</span>}
                 {directoryError && form.provinceId && (

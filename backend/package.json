@@ -10,7 +10,7 @@
     "db:geo": "node scripts/seedGeo.js",
     "db:demo": "node scripts/seedDemo.js",
     "db:migrate": "node scripts/migrate.js",
-    "test": "node scripts/auth-validation.test.js",
+    "test": "node scripts/auth-validation.test.js && node scripts/tvet-catalogue.test.js",
     "test:integration": "node scripts/integration.test.js"
   },
   "dependencies": {

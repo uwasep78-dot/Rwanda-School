@@ -6,7 +6,17 @@ const Province = require("../models/Province");
 const District = require("../models/District");
 const School = require("../models/School");
 const Trade = require("../models/Trade");
-const { PROVINCES, DISTRICTS, TRADES, SCHOOLS } = require("../config/tvetData");
+const { PROVINCES, DISTRICTS, TRADES, SCHOOLS, CURATED_OFFICIAL_IDS } = require("../config/tvetData");
+const tvetSnapshot = require("../config/tvetInstitutions.json");
+
+const OFFICIAL_TVET_SCHOOLS = tvetSnapshot.institutions.map((school) => ({
+  ...school,
+  code: `TVET-RTB-${school.officialIdentifier}`,
+  institutionType: "TVET",
+  directorySource: tvetSnapshot.source,
+  directorySourceUrl: tvetSnapshot.sourceUrl,
+  directoryLastVerifiedAt: new Date(tvetSnapshot.verifiedAt),
+}));
 
 const codeFor = (provinceCode, seq) => `TVET-${provinceCode}-${String(seq).padStart(4, "0")}`;
 
@@ -47,7 +57,14 @@ async function seedDistricts(provinceIds) {
 async function seedTrades() {
   const tradeIds = {};
   let created = 0;
-  for (const t of TRADES) {
+  const officialPrograms = [...new Set(OFFICIAL_TVET_SCHOOLS.flatMap((school) => school.programmes))];
+  const trades = [
+    ...TRADES,
+    ...officialPrograms
+      .filter((name) => !TRADES.some((trade) => trade.name === name))
+      .map((name) => ({ name, category: "Other" })),
+  ];
+  for (const t of trades) {
     const existing = await Trade.findOne({ name: t.name }).select("_id").lean();
     let doc = existing;
     if (!doc) {
@@ -62,7 +79,14 @@ async function seedTrades() {
 async function seedSchools(provinceIds, districtIds, tradeIds) {
   let created = 0;
   let updated = 0;
-  for (const s of SCHOOLS) {
+  const schools = [
+    ...SCHOOLS.map((school) => ({
+      ...school,
+      officialIdentifier: CURATED_OFFICIAL_IDS[school.code],
+    })),
+    ...OFFICIAL_TVET_SCHOOLS,
+  ];
+  for (const s of schools) {
     const district = DISTRICTS.find((d) => d.name === s.district);
     if (!district) throw new Error(`Unknown district ${s.district} for school ${s.name}`);
     const provinceCode = district.province;
@@ -70,16 +94,31 @@ async function seedSchools(provinceIds, districtIds, tradeIds) {
     if (!provinceId) throw new Error(`Unknown province for district ${s.district}`);
     const provinceName = PROVINCES.find((p) => p.code === provinceCode)?.name || provinceCode;
 
-    const tradeDocs = (s.trades || []).map((t) => {
+    const configuredTrades = s.programmes
+      ? s.programmes.map((name) => ({ name, levels: [] }))
+      : s.trades || [];
+    const tradeDocs = configuredTrades.map((t) => {
       const tradeId = tradeIds[t.name];
       if (!tradeId) throw new Error(`Unknown trade ${t.name} for school ${s.name}`);
-      return { tradeId, name: t.name, category: TRADES.find((x) => x.name === t.name)?.category, levels: t.levels };
+      const tradeCategory = TRADES.find((x) => x.name === t.name)?.category || "Other";
+      return { tradeId, name: t.name, category: tradeCategory, levels: t.levels || [] };
     });
 
-    const existing = await School.findOne({ code: s.code }).select("_id").lean();
+    let existing = s.officialIdentifier
+      ? await School.findOne({ officialIdentifier: s.officialIdentifier }).select("_id code trades").lean()
+      : null;
+    if (!existing) existing = await School.findOne({ code: s.code }).select("_id code trades").lean();
+    const shouldKeepConfiguredTrades = s.programmes && existing && Array.isArray(existing.trades);
     const base = {
       name: s.name,
       code: s.code,
+      officialIdentifier: s.officialIdentifier,
+      institutionType: s.institutionType || "TVET",
+      directoryType: s.directoryType,
+      directoryCategory: s.directoryCategory,
+      directorySource: s.directorySource,
+      directorySourceUrl: s.directorySourceUrl,
+      directoryLastVerifiedAt: s.directoryLastVerifiedAt,
       provinceId,
       provinceName,
       districtId: districtIds[district.code],
@@ -87,12 +126,13 @@ async function seedSchools(provinceIds, districtIds, tradeIds) {
       sector: s.sector,
       location: s.location,
       ownership: s.ownership,
-      trades: tradeDocs,
-      active: true,
-      verificationStatus: "APPROVED",
+      trades: shouldKeepConfiguredTrades ? existing.trades : tradeDocs,
+      active: existing ? existing.active !== false : true,
+      verificationStatus: existing && existing.verificationStatus ? existing.verificationStatus : "APPROVED",
     };
 
     if (existing) {
+      if (existing.code !== s.code) delete base.code;
       await School.updateOne({ _id: existing._id }, { $set: base });
       updated += 1;
     } else {
