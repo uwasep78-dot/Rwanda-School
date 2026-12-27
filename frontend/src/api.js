@@ -4,7 +4,7 @@ const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https:
 const FILE_BASE = API_URL.replace(/\/api\/?$/, '');
 export { FILE_BASE };
 
-const api = axios.create({ baseURL: API_URL });
+const api = axios.create({ baseURL: API_URL, timeout: 30000 });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('icr_token');
